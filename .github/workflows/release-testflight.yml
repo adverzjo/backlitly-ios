@@ -1,0 +1,216 @@
+name: Release to TestFlight
+
+# Come per Quieta: archivia, firma e carica Backlitly su TestFlight
+# da un Mac di GitHub, senza bisogno di un Mac tuo.
+#
+# Avvio manuale: Actions → Release to TestFlight → Run workflow,
+# oppure in automatico con un tag che inizia per "testflight-" (git push origin testflight-<n>).
+#
+# Segreti richiesti (Settings → Secrets and variables → Actions → New repository secret).
+# Sono gli stessi valori già usati per quieta-ios: certificato e chiave API valgono per tutto il team.
+#   APPLE_TEAM_ID                      Team ID di 10 caratteri (developer.apple.com → Membership details)
+#   ASC_KEY_ID                         Key ID della chiave App Store Connect API
+#   ASC_ISSUER_ID                      Issuer ID della stessa pagina
+#   ASC_API_KEY_P8                     contenuto completo del file AuthKey_<KEY_ID>.p8
+#   DISTRIBUTION_CERTIFICATE_P12       certificato "Apple Distribution" + chiave privata, .p12 in base64
+#   DISTRIBUTION_CERTIFICATE_PASSWORD  password del .p12
+#
+# Firma manuale, come per Quieta: certificato "Apple Distribution" dai segreti e profilo
+# "Backlitly App Store" dal file signing/Backlitly_App_Store.mobileprovision
+# (un profilo non è segreto). La chiave API serve solo per il caricamento finale.
+on:
+  workflow_dispatch: {}
+  push:
+    tags: ["testflight-*"]
+
+jobs:
+  release:
+    # Apple richiede l'SDK di iOS 26 (Xcode 26) per caricare su App Store Connect.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Check secrets
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          DISTRIBUTION_CERTIFICATE_P12: ${{ secrets.DISTRIBUTION_CERTIFICATE_P12 }}
+          DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.DISTRIBUTION_CERTIFICATE_PASSWORD }}
+        run: |
+          missing=0
+          for name in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_API_KEY_P8 DISTRIBUTION_CERTIFICATE_P12 DISTRIBUTION_CERTIFICATE_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Manca il segreto $name (controlla il nome esatto)"; missing=1; fi
+          done
+          CLEAN=$(printf '%s' "$DISTRIBUTION_CERTIFICATE_P12" | tr -d ' \r\n\t')
+          echo "Lunghezza DISTRIBUTION_CERTIFICATE_P12: ${#CLEAN} caratteri (atteso: 4304, spazi e a capo esclusi)"
+          exit $missing
+
+      - name: Install signing certificate
+        env:
+          DISTRIBUTION_CERTIFICATE_P12: ${{ secrets.DISTRIBUTION_CERTIFICATE_P12 }}
+          DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.DISTRIBUTION_CERTIFICATE_PASSWORD }}
+        run: |
+          set -e
+          KEYCHAIN_PATH="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+          CERT_PATH="$RUNNER_TEMP/distribution.p12"
+          # Toglie spazi e a capo aggiunti per errore durante il copia-incolla.
+          printf '%s' "$DISTRIBUTION_CERTIFICATE_P12" | tr -d ' \r\n\t' | base64 --decode > "$CERT_PATH"
+          echo "Certificato decodificato: $(wc -c < "$CERT_PATH") byte, sha256 $(shasum -a 256 "$CERT_PATH" | cut -c1-64)"
+          EXPECTED_SHA="860eb39d75398192e308bc88f8c8d3a3b97d34b8b9b214b7510607eb785bc892"
+          if [ "$(shasum -a 256 "$CERT_PATH" | cut -c1-64)" != "$EXPECTED_SHA" ]; then
+            echo "::error::Il segreto DISTRIBUTION_CERTIFICATE_P12 non corrisponde al certificato atteso: incollalo di nuovo per intero."
+            exit 1
+          fi
+          security import "$CERT_PATH" -P "$DISTRIBUTION_CERTIFICATE_PASSWORD" -A \
+            -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | sed 's/"//g')
+          security default-keychain -s "$KEYCHAIN_PATH"
+
+          echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
+
+      - name: Install provisioning profile
+        run: |
+          set -e
+          PROFILE="signing/Backlitly_App_Store.mobileprovision"
+          if [ ! -f "$PROFILE" ]; then
+            echo "::error::Manca $PROFILE: crea il profilo App Store su developer.apple.com e aggiungilo al repository."
+            exit 1
+          fi
+          PROFILES_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$PROFILES_DIR"
+          uuid=$(security cms -D -i "$PROFILE" | plutil -extract UUID raw -o - -)
+          name=$(security cms -D -i "$PROFILE" | plutil -extract Name raw -o - -)
+          echo "Profilo: $name ($uuid)"
+          cp "$PROFILE" "$PROFILES_DIR/$uuid.mobileprovision"
+          echo "PROFILE_NAME=$name" >> "$GITHUB_ENV"
+
+      - name: Install App Store Connect API key
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          # Toglie spazi iniziali/finali e ritorni a capo di Windows.
+          printf '%s\n' "$ASC_API_KEY_P8" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$' \
+            > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+
+      - name: Check App Store Connect key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography 2>/dev/null \
+            || python3 -m pip install --quiet pyjwt cryptography
+          python3 - <<'PY'
+          import os, re, sys, time, json, urllib.request, urllib.error
+          import jwt
+          key_id = os.environ["ASC_KEY_ID"].strip()
+          issuer = os.environ["ASC_ISSUER_ID"].strip()
+          path = os.path.expanduser(f"~/.appstoreconnect/private_keys/AuthKey_{key_id}.p8")
+          pem = open(path).read()
+          ok = True
+          if not re.fullmatch(r"[A-Z0-9]{10}", key_id):
+              print(f"::error::ASC_KEY_ID deve essere di 10 caratteri (lettere maiuscole e numeri); ne ha {len(key_id)}."); ok = False
+          if not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", issuer):
+              print(f"::error::ASC_ISSUER_ID non sembra un Issuer ID (formato xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx); lunghezza {len(issuer)}."); ok = False
+          if "BEGIN PRIVATE KEY" not in pem or "END PRIVATE KEY" not in pem:
+              print("::error::ASC_API_KEY_P8 non contiene le righe BEGIN/END PRIVATE KEY."); ok = False
+          if not ok:
+              sys.exit(1)
+          token = jwt.encode({"iss": issuer, "iat": int(time.time()), "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
+                             pem, algorithm="ES256", headers={"kid": key_id, "typ": "JWT"})
+          req = urllib.request.Request("https://api.appstoreconnect.apple.com/v1/apps?limit=1",
+                                       headers={"Authorization": f"Bearer {token}"})
+          try:
+              with urllib.request.urlopen(req) as r:
+                  print(f"Chiave App Store Connect valida (HTTP {r.status}).")
+          except urllib.error.HTTPError as e:
+              body = e.read().decode(errors="replace")
+              print(f"::error::App Store Connect rifiuta la chiave (HTTP {e.code}). Controlla che Issuer ID, Key ID e file .p8 siano della stessa chiave del team.")
+              print(body)
+              sys.exit(1)
+          PY
+
+      - name: Archive
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project Backlitly.xcodeproj \
+            -scheme Backlitly \
+            -archivePath build/Backlitly.xcarchive \
+            -destination "generic/platform=iOS" \
+            -configuration Release \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" | tee archive.log
+
+      - name: Write export options
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          cat > exportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>method</key>
+              <string>app-store-connect</string>
+              <key>destination</key>
+              <string>upload</string>
+              <key>signingStyle</key>
+              <string>manual</string>
+              <key>teamID</key>
+              <string>${APPLE_TEAM_ID}</string>
+              <key>signingCertificate</key>
+              <string>Apple Distribution</string>
+              <key>provisioningProfiles</key>
+              <dict>
+                  <key>com.adverzjo.backlitly</key>
+                  <string>${PROFILE_NAME}</string>
+              </dict>
+          </dict>
+          </plist>
+          PLIST
+
+      - name: Export and upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath build/Backlitly.xcarchive \
+            -exportPath build/export \
+            -exportOptionsPlist exportOptions.plist \
+            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-log
+          path: archive.log
+          if-no-files-found: ignore
+
+      - name: Clean up secrets
+        if: always()
+        run: |
+          rm -rf ~/.appstoreconnect/private_keys
+          if [ -n "$KEYCHAIN_PATH" ]; then security delete-keychain "$KEYCHAIN_PATH" || true; fi

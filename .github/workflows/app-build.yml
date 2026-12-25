@@ -1,0 +1,35 @@
+name: App build (simulator)
+
+# Controllo di compilazione per il simulatore, senza firma.
+# Il repository è pubblico: i runner standard di GitHub sono gratuiti.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Backlitly/**"
+      - "Backlitly.xcodeproj/**"
+      - ".github/workflows/app-build.yml"
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for iOS Simulator (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Backlitly.xcodeproj \
+            -scheme Backlitly \
+            -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO | tee build.log
+      - name: Report compile errors
+        if: failure()
+        run: |
+          # Ogni errore diventa un'annotazione leggibile anche dalla pagina del commit.
+          grep -E "error:" build.log | sort -u | head -40 | while IFS= read -r line; do
+            echo "::error::${line}"
+          done

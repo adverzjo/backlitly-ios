@@ -1,0 +1,82 @@
+import SwiftUI
+
+struct RootView: View {
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        if store.hasOnboarded {
+            TabView {
+                Tab("Notizie", systemImage: "newspaper") { NewsView() }
+                Tab("Decisioni", systemImage: "building.2") { DecisionsView() }
+                Tab("Aziende", systemImage: "star") { CompaniesView() }
+                Tab("Impostazioni", systemImage: "gearshape") { SettingsView() }
+            }
+            .task { await store.refreshAll() }
+        } else {
+            OnboardingView()
+        }
+    }
+}
+
+struct TopicPicker: View {
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        ForEach(Topic.allCases) { topic in
+            let on = store.topics.contains(topic)
+            Button {
+                if on { store.topics.remove(topic) } else { store.topics.insert(topic) }
+            } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: topic.icon)
+                        .font(.title3)
+                        .foregroundStyle(topic.color)
+                        .frame(width: 32)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(topic.title).font(.headline).foregroundStyle(Color.primary)
+                        Text(topic.subtitle).font(.subheadline).foregroundStyle(Color.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundStyle(on ? Color.accentColor : Color.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(on ? .isSelected : [])
+        }
+    }
+}
+
+struct OnboardingView: View {
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Le notizie in controluce")
+                            .font(.system(.largeTitle, design: .serif).bold())
+                        Text("Sempre con la fonte in vista. Scegli i temi che vuoi seguire: potrai cambiarli quando vuoi.")
+                            .foregroundStyle(.secondary)
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+                Section { TopicPicker() }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button {
+                    store.hasOnboarded = true
+                } label: {
+                    Text("Inizia").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(store.topics.isEmpty)
+                .padding()
+            }
+        }
+    }
+}
