@@ -1,0 +1,114 @@
+import Foundation
+import NaturalLanguage
+import Translation
+
+struct NoteLine: Identifiable, Hashable {
+    let title: String
+    let text: String
+    var id: String { title + text }
+}
+
+struct Digest {
+    enum Origin { case ai, extract, none }
+    let lines: [NoteLine]
+    let origin: Origin
+    let note: String
+}
+
+/// Prepara la sintesi: con l'AI del telefono se c'è, altrimenti con un breve estratto tradotto.
+enum Digester {
+    static func news(_ item: NewsItem) async -> Digest {
+        var text = item.excerpt
+        if text.count < 1500, let page = try? await ArticleReader.text(at: item.link), page.count > text.count {
+            text = page
+        }
+        guard text.count > 80 else { return empty("La fonte non pubblica un testo leggibile dall'app: apri l'articolo completo.") }
+
+        if Explainer.isAvailable {
+            if item.source?.topic == .tecnologia {
+                if let n = try? await Explainer.tech(title: item.title, text: text) {
+                    return ai([NoteLine(title: "", text: n.summary), NoteLine(title: "A cosa serve", text: n.use),
+                               NoteLine(title: "Chi la usa", text: n.who),
+                               NoteLine(title: "Per chi lavora nell'informatica", text: n.professional)])
+                }
+            } else if let n = try? await Explainer.brief(title: item.title, text: text) {
+                return ai([NoteLine(title: "", text: n.summary)])
+            }
+        }
+        return await extract(text)
+    }
+
+    static func decision(_ decision: Decision, company: String, email: String) async -> Digest {
+        guard let text = try? await EdgarService(email: email).text(of: decision) else {
+            return empty("Non riesco a leggere il comunicato: apri il documento ufficiale.")
+        }
+        if Explainer.isAvailable, let n = try? await Explainer.decision(company: company, text: text) {
+            return ai([NoteLine(title: "", text: n.what), NoteLine(title: "Chi coinvolge", text: n.who)])
+        }
+        return await extract(text)
+    }
+
+    private static func ai(_ lines: [NoteLine]) -> Digest {
+        let useful = lines.filter { !$0.text.lowercased().hasPrefix("non indicato") }
+        return Digest(lines: useful, origin: .ai,
+                      note: "Scritta dall'AI sul tuo iPhone a partire dalla fonte: può sbagliare, controlla l'originale.")
+    }
+
+    private static func empty(_ reason: String) -> Digest { Digest(lines: [], origin: .none, note: reason) }
+
+    /// Al massimo tre frasi, le prime abbastanza lunghe da dire qualcosa.
+    private static func extract(_ text: String) async -> Digest {
+        let tokenizer = NLTokenizer(unit: .sentence)
+        tokenizer.string = text
+        var chosen: [String] = []
+        var length = 0
+        tokenizer.enumerateTokens(in: text.startIndex..<text.endIndex) { range, _ in
+            let sentence = text[range].trimmingCharacters(in: .whitespacesAndNewlines)
+            if sentence.count >= 40 && sentence.count <= 400 {
+                if !chosen.isEmpty && length + sentence.count > 450 { return false }
+                chosen.append(sentence)
+                length += sentence.count
+            }
+            return chosen.count < 3
+        }
+        guard !chosen.isEmpty else { return empty(Explainer.unavailableReason) }
+        var result = chosen.joined(separator: " ")
+        var how = "Prime frasi della fonte."
+        if Language.isEnglish(result) {
+            let session = TranslationSession(installedSource: Locale.Language(identifier: "en"),
+                                             target: Locale.Language(identifier: "it"))
+            if let translated = try? await session.translate(result).targetText {
+                result = translated
+                how = "Prime frasi della fonte, tradotte in automatico."
+            }
+        }
+        return Digest(lines: [NoteLine(title: "", text: result)], origin: .extract,
+                      note: "\(how) \(Explainer.unavailableReason)")
+    }
+}
+
+/// Legge i paragrafi di una pagina web quando il feed contiene troppo poco testo.
+enum ArticleReader {
+    static func text(at url: URL) async throws -> String {
+        var request = URLRequest(url: url, timeoutInterval: 20)
+        request.setValue("Backlitly/0.2 (app iOS)", forHTTPHeaderField: "User-Agent")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+              http.mimeType?.contains("html") == true, data.count < 3_000_000 else { throw FetchError.empty }
+        var html = String(decoding: data, as: UTF8.self)
+        html = html.replacingOccurrences(
+            of: "(?is)<(script|style|nav|header|footer|aside|figure|form)\\b.*?</\\1>", with: " ", options: .regularExpression)
+        let body = first("(?is)<article\\b.*?</article>", in: html) ?? first("(?is)<main\\b.*?</main>", in: html) ?? html
+        guard let regex = try? NSRegularExpression(pattern: "(?is)<p\\b[^>]*>(.*?)</p>") else { throw FetchError.empty }
+        let paragraphs = regex.matches(in: body, range: NSRange(body.startIndex..., in: body)).compactMap { match -> String? in
+            guard let range = Range(match.range(at: 1), in: body) else { return nil }
+            let clean = TextTools.plain(String(body[range]))
+            return clean.count > 40 ? clean : nil
+        }
+        return String(paragraphs.joined(separator: " ").prefix(8000))
+    }
+
+    private static func first(_ pattern: String, in text: String) -> String? {
+        text.range(of: pattern, options: .regularExpression).map { String(text[$0]) }
+    }
+}

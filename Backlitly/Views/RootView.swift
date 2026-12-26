@@ -1,7 +1,9 @@
 import SwiftUI
+import Translation
 
 struct RootView: View {
     @Environment(AppStore.self) private var store
+    @State private var translation: TranslationSession.Configuration?
 
     var body: some View {
         if store.hasOnboarded {
@@ -12,8 +14,22 @@ struct RootView: View {
                 Tab("Impostazioni", systemImage: "gearshape") { SettingsView() }
             }
             .task { await store.refreshAll() }
+            .onChange(of: store.translationRequest) { requestTranslation() }
+            .translationTask(translation) { session in
+                await store.translateTitles(with: session)
+            }
         } else {
             OnboardingView()
+        }
+    }
+
+    /// La prima volta iOS chiede di scaricare le lingue, poi traduce senza rete.
+    private func requestTranslation() {
+        guard !store.untranslated.isEmpty else { return }
+        if translation == nil {
+            translation = .init(source: Locale.Language(identifier: "en"), target: Locale.Language(identifier: "it"))
+        } else {
+            translation?.invalidate()
         }
     }
 }

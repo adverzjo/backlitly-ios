@@ -75,8 +75,7 @@ struct DecisionDetailView: View {
     let decision: Decision
     @Environment(AppStore.self) private var store
 
-    private enum Phase { case idle, loading, done(DecisionNote), failed }
-    @State private var phase: Phase = .idle
+    @State private var digest: Digest?
 
     private var companyName: String { decision.company?.name ?? "Azienda" }
 
@@ -86,13 +85,9 @@ struct DecisionDetailView: View {
 
             Section("Cosa è successo") {
                 ForEach(decision.events, id: \.self) { Label($0.title, systemImage: $0.icon) }
-                if case .done(let note) = phase { Text(note.what) }
-                if case .loading = phase { ProgressView("Leggo il comunicato…") }
             }
 
-            Section("Chi coinvolge") {
-                if case .done(let note) = phase { Text(note.who) } else { Text(companyName) }
-            }
+            if store.hasEmail { DigestSection(digest: digest, loading: "Leggo il comunicato…") }
 
             Section {
                 Text(decision.mainEvent.meaning)
@@ -102,32 +97,23 @@ struct DecisionDetailView: View {
                 Text("Spiegazione generale per questo tipo di evento, non un giudizio su questo caso né un consiglio di investimento.")
             }
 
-            Section {
+            Section("La fonte") {
+                LabeledContent("Archivio", value: "SEC EDGAR")
+                LabeledContent("Data del documento", value: decision.date.formatted(.dateTime.day().month(.wide).year()))
                 if let url = decision.documentURL {
                     Link(destination: url) { Label("Apri il documento ufficiale", systemImage: "doc.text.magnifyingglass") }
-                }
-            } footer: {
-                switch phase {
-                case .done: Text("La sintesi è scritta dall'AI sul tuo iPhone: può sbagliare, controlla il documento.")
-                case .failed: Text("Sintesi non disponibile: apri il documento ufficiale, in inglese.")
-                default: EmptyView()
                 }
             }
         }
         .navigationTitle(companyName)
         .navigationBarTitleDisplayMode(.inline)
-        .task { await explain() }
-    }
-
-    private func explain() async {
-        guard case .idle = phase else { return }
-        guard Explainer.isAvailable, store.hasEmail else { phase = .failed; return }
-        phase = .loading
-        do {
-            let text = try await EdgarService(email: store.email).text(of: decision)
-            phase = .done(try await Explainer.decision(text, company: companyName))
-        } catch {
-            phase = .failed
+        .task {
+            guard store.hasEmail else { return }
+            if let ready = store.digests[decision.id] { digest = ready; return }
+            let new = await Digester.decision(decision, company: companyName, email: store.email)
+            guard !Task.isCancelled else { return }
+            digest = new
+            if new.origin != .none { store.digests[decision.id] = new }
         }
     }
 }

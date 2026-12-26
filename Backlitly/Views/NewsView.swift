@@ -3,12 +3,17 @@ import SwiftUI
 struct NewsView: View {
     @Environment(AppStore.self) private var store
     @State private var topic: Topic?
+    @State private var area: TechArea?
     @State private var query = ""
 
     private var items: [NewsItem] {
-        let base = store.news(for: topic)
+        var base = store.news(for: topic)
+        if topic == .tecnologia, let area { base = base.filter { $0.belongs(to: area) } }
         guard !query.isEmpty else { return base }
-        return base.filter { $0.title.localizedCaseInsensitiveContains(query) }
+        return base.filter {
+            $0.title.localizedCaseInsensitiveContains(query)
+                || store.title(of: $0).localizedCaseInsensitiveContains(query)
+        }
     }
 
     var body: some View {
@@ -17,12 +22,33 @@ struct NewsView: View {
                 Section {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            chip("Tutte", value: nil)
-                            ForEach(store.orderedTopics) { chip($0.title, value: $0) }
+                            chip("Tutte", on: topic == nil) { topic = nil }
+                            ForEach(store.orderedTopics) { t in
+                                chip(t.title, on: topic == t) { topic = t }
+                            }
                         }
                         .padding(.vertical, 4)
                     }
                     .listRowSeparator(.hidden)
+                    if topic == .tecnologia {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                chip("Tutta", on: area == nil) { area = nil }
+                                ForEach(TechArea.allCases) { a in
+                                    chip(a.title, on: area == a) { area = a }
+                                }
+                            }
+                        }
+                        .listRowSeparator(.hidden)
+                    }
+                    if store.translationFailed {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Titoli non tradotti: l'iPhone deve scaricare inglese e italiano.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                            Button("Riprova la traduzione") { store.translationRequest += 1 }
+                                .font(.footnote.weight(.semibold))
+                        }
+                    }
                 }
                 ForEach(items) { item in
                     NavigationLink(value: item) {
@@ -58,9 +84,8 @@ struct NewsView: View {
         }
     }
 
-    private func chip(_ title: String, value: Topic?) -> some View {
-        let on = topic == value
-        return Button(title) { topic = value }
+    private func chip(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
@@ -74,6 +99,7 @@ struct NewsView: View {
 struct NewsRow: View {
     let item: NewsItem
     let isLead: Bool
+    @Environment(AppStore.self) private var store
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -82,9 +108,9 @@ struct NewsRow: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(source.topic.color)
             }
-            Text(item.title)
+            Text(store.title(of: item))
                 .font(.system(isLead ? .title2 : .headline, design: .serif).weight(.semibold))
-            Text(item.date, format: .relative(presentation: .named))
+            Text("Pubblicato il \(item.date.formatted(.dateTime.day().month(.wide).year()))")
                 .font(.footnote).foregroundStyle(.secondary)
         }
         .padding(.vertical, 6)
@@ -93,77 +119,72 @@ struct NewsRow: View {
 
 struct NewsDetailView: View {
     let item: NewsItem
-
-    private enum Phase { case idle, loading, done([NoteLine]), failed }
-    @State private var phase: Phase = .idle
+    @Environment(AppStore.self) private var store
+    @State private var digest: Digest?
 
     var body: some View {
         List {
+            Section { NewsRow(item: item, isLead: true) }
+
+            DigestSection(digest: digest, loading: "Leggo l'articolo…")
+
             Section {
-                NewsRow(item: item, isLead: true)
                 Link(destination: item.link) {
-                    Label("Leggi sul sito della fonte", systemImage: "safari")
+                    Label("Leggi l'articolo completo", systemImage: "safari")
                 }
             }
+
             if let source = item.source {
-                Section("Chi lo dice") {
+                Section("La fonte") {
                     LabeledContent("Tipo", value: source.kind.label)
+                    LabeledContent("Data dell'articolo", value: item.date.formatted(.dateTime.day().month(.wide).year()))
                     LabeledContent("Lingua", value: source.language)
-                    Text(source.kind.note).font(.subheadline).foregroundStyle(.secondary)
-                }
-            }
-            if item.excerpt.count > 40 {
-                Section {
-                    switch phase {
-                    case .idle, .loading: ProgressView()
-                    case .done(let lines): ForEach(lines) { NoteLineView(line: $0) }
-                    case .failed: Text("Spiegazione non riuscita. Apri la fonte originale.")
+                    if store.italianTitles[item.id] != nil {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Titolo originale").font(.subheadline).foregroundStyle(.secondary)
+                            Text(item.title)
+                        }
                     }
-                } header: {
-                    Text(item.source?.topic == .tecnologia ? "La tecnologia in breve" : "In breve")
-                } footer: {
-                    Text(Explainer.isAvailable
-                         ? "Scritto dall'AI sul tuo iPhone: può sbagliare, controlla la fonte."
-                         : "Serve un iPhone con Apple Intelligence attiva.")
+                    Text(source.kind.note).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .task { await explain() }
-    }
-
-    private func explain() async {
-        guard case .idle = phase, item.excerpt.count > 40 else { return }
-        guard Explainer.isAvailable else { phase = .failed; return }
-        phase = .loading
-        do {
-            if item.source?.topic == .tecnologia {
-                let n = try await Explainer.tech(item)
-                phase = .done([NoteLine(title: "Cos'è", text: n.what), NoteLine(title: "A cosa serve", text: n.use),
-                               NoteLine(title: "Chi la usa", text: n.who)])
-            } else {
-                phase = .done([NoteLine(title: "", text: try await Explainer.brief(item).summary)])
-            }
-        } catch {
-            phase = .failed
+        .task {
+            if let ready = store.digests[item.id] { digest = ready; return }
+            let new = await Digester.news(item)
+            guard !Task.isCancelled else { return }
+            digest = new
+            if new.origin != .none { store.digests[item.id] = new }
         }
     }
 }
 
-struct NoteLine: Identifiable {
-    let id = UUID()
-    let title: String
-    let text: String
-}
-
-struct NoteLineView: View {
-    let line: NoteLine
+/// Sintesi di una notizia o di un comunicato, sempre con l'indicazione di chi l'ha scritta.
+struct DigestSection: View {
+    let digest: Digest?
+    let loading: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if !line.title.isEmpty { Text(line.title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
-            Text(line.text)
+        Section {
+            if let digest {
+                ForEach(digest.lines) { line in
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !line.title.isEmpty {
+                            Text(line.title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                        Text(line.text)
+                    }
+                    .padding(.vertical, 2)
+                }
+                if digest.lines.isEmpty { Text("Sintesi non disponibile per questo contenuto.") }
+            } else {
+                ProgressView(loading)
+            }
+        } header: {
+            Text(digest?.origin == .extract ? "Estratto" : "Sintesi")
+        } footer: {
+            if let digest { Text(digest.note) }
         }
-        .padding(.vertical, 2)
     }
 }

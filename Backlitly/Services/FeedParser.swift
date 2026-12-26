@@ -44,9 +44,10 @@ final class FeedParser: NSObject, XMLParserDelegate {
         switch name {
         case "title": if title.isEmpty { title = value }
         case "link": if link.isEmpty { link = value }
-        case "pubDate", "published", "dc:date": if date.isEmpty { date = value }
+        // La data di pubblicazione vale più di quella di aggiornamento.
+        case "pubDate", "published", "dc:date": if !value.isEmpty { date = value }
         case "updated": if date.isEmpty { date = value }
-        case "description", "summary": if excerpt.isEmpty { excerpt = value }
+        case "description", "summary", "content", "content:encoded": if value.count > excerpt.count { excerpt = value }
         case "item", "entry":
             inside = false
             append()
@@ -61,6 +62,6 @@ final class FeedParser: NSObject, XMLParserDelegate {
               let url = URL(string: link), url.scheme == "https" || url.scheme == "http",
               let when = TextTools.date(date) else { return }
         items.append(NewsItem(id: link, title: cleanTitle, link: url, date: when, sourceID: sourceID,
-                              excerpt: String(TextTools.plain(excerpt).prefix(2500))))
+                              excerpt: String(TextTools.plain(String(excerpt.prefix(40_000))).prefix(6000))))
     }
 }

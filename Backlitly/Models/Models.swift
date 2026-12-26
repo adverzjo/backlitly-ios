@@ -17,7 +17,7 @@ enum Topic: String, CaseIterable, Codable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .tecnologia: return "Nuove tecnologie e a cosa servono"
+        case .tecnologia: return "AI, robotica, sviluppo, sicurezza, cloud"
         case .mercati: return "Banche centrali e decisioni delle aziende"
         case .attualita: return "Dati sull'Italia e storie dal mondo"
         case .politica: return "Atti e comunicati delle istituzioni UE"
@@ -70,6 +70,38 @@ enum SourceKind: String, Codable {
     }
 }
 
+/// Le aree che interessano a chi lavora nell'informatica.
+enum TechArea: String, CaseIterable, Identifiable {
+    case ai, robotica, sviluppo, sicurezza, cloud
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .ai: return "AI"
+        case .robotica: return "Robotica"
+        case .sviluppo: return "Sviluppo"
+        case .sicurezza: return "Sicurezza"
+        case .cloud: return "Cloud e chip"
+        }
+    }
+
+    /// Parole cercate nel titolo originale: una notizia può stare in più aree.
+    private var pattern: String {
+        switch self {
+        case .ai: return "\\b(ai|a\\.i\\.|llms?|gpt|machine learning|artificial intelligence|neural|agents?|agentic|copilot|deep learning)\\b"
+        case .robotica: return "\\b(robot\\w*|humanoids?|drones?|autonomous vehicles?)\\b"
+        case .sviluppo: return "\\b(developers?|programming|software|code|coding|open source|api|sdk|python|java|javascript|typescript|rust|swift|xcode|kotlin|devops|git)\\b"
+        case .sicurezza: return "\\b(security|vulnerabilit\\w*|cve\\S*|malware|ransomware|phishing|encryption|cryptograph\\w*|cyber\\w*|exploit\\w*|post-quantum)\\b"
+        case .cloud: return "\\b(cloud|aws|azure|kubernetes|serverless|gpus?|chips?|semiconductors?|data ?cent(er|re)s?|database|quantum)\\b"
+        }
+    }
+
+    func matches(_ title: String) -> Bool {
+        title.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+}
+
 struct Source: Identifiable, Hashable {
     let id: String
     let name: String
@@ -77,6 +109,7 @@ struct Source: Identifiable, Hashable {
     let topic: Topic
     let kind: SourceKind
     let language: String
+    var area: TechArea? = nil
 }
 
 struct NewsItem: Identifiable, Codable, Hashable {
@@ -85,10 +118,14 @@ struct NewsItem: Identifiable, Codable, Hashable {
     let link: URL
     let date: Date
     let sourceID: String
-    /// Testo del feed: serve solo alla spiegazione AI sul telefono, non viene mostrato.
+    /// Testo del feed: serve a preparare la sintesi sul telefono.
     let excerpt: String
 
     var source: Source? { Catalog.source(sourceID) }
+
+    func belongs(to area: TechArea) -> Bool {
+        source?.area == area || area.matches(title)
+    }
 }
 
 struct Company: Identifiable, Hashable {
