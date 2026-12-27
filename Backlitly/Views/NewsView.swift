@@ -5,6 +5,7 @@ struct NewsView: View {
     @State private var topic: Topic?
     @State private var area: TechArea?
     @State private var query = ""
+    @State private var path: [NewsItem] = []
 
     private var items: [NewsItem] {
         var base = store.news(for: topic)
@@ -16,51 +17,36 @@ struct NewsView: View {
         }
     }
 
+    private var days: [(day: Date, items: [NewsItem])] {
+        Dictionary(grouping: items) { Calendar.current.startOfDay(for: $0.date) }
+            .sorted { $0.key > $1.key }
+            .map { (day: $0.key, items: $0.value) }
+    }
+
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            chip("Tutte", on: topic == nil) { topic = nil }
-                            ForEach(store.orderedTopics) { t in
-                                chip(t.title, on: topic == t) { topic = t }
+        NavigationStack(path: $path) {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    filters
+                    if store.translationFailed { translationHint }
+                    ForEach(days, id: \.day) { group in
+                        DayHeader(day: group.day)
+                        ForEach(group.items) { item in
+                            NavigationLink(value: item) {
+                                NewsCard(item: item, isLead: item.id == group.items.first?.id && query.isEmpty)
                             }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                    .listRowSeparator(.hidden)
-                    if topic == .tecnologia {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                chip("Tutta", on: area == nil) { area = nil }
-                                ForEach(TechArea.allCases) { a in
-                                    chip(a.title, on: area == a) { area = a }
-                                }
-                            }
-                        }
-                        .listRowSeparator(.hidden)
-                    }
-                    if store.translationFailed {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Titoli non tradotti: l'iPhone deve scaricare inglese e italiano.")
-                                .font(.footnote).foregroundStyle(.secondary)
-                            Button("Riprova la traduzione") { store.translationRequest += 1 }
-                                .font(.footnote.weight(.semibold))
+                            .buttonStyle(.plain)
                         }
                     }
-                }
-                ForEach(items) { item in
-                    NavigationLink(value: item) {
-                        NewsRow(item: item, isLead: item.id == items.first?.id && query.isEmpty)
+                    if !store.failedNames.isEmpty {
+                        Text("Non aggiornate: \(store.failedNames.joined(separator: ", ")).")
+                            .font(.footnote).foregroundStyle(Theme.muted)
                     }
                 }
-                if !store.failedNames.isEmpty {
-                    Text("Non aggiornate: \(store.failedNames.joined(separator: ", ")).")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
             }
-            .listStyle(.plain)
+            .background(Theme.paper)
             .overlay {
                 if items.isEmpty {
                     if store.isLoading {
@@ -81,39 +67,66 @@ struct NewsView: View {
                 if let t = topic, !store.topics.contains(t) { topic = nil }
                 Task { await store.refreshNews() }
             }
+            #if DEBUG
+            // Solo per le anteprime automatiche: apre la prima notizia di tecnologia.
+            .onChange(of: store.lastUpdate) {
+                if UserDefaults.standard.bool(forKey: "apriPrima"), path.isEmpty,
+                   let first = store.news(for: .tecnologia).first { path = [first] }
+            }
+            #endif
         }
     }
 
-    private func chip(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(title, action: action)
-            .font(.subheadline.weight(.semibold))
-            .padding(.horizontal, 14)
-            .frame(minHeight: 44)
-            .foregroundStyle(on ? Color(.systemBackground) : Color.primary)
-            .background(on ? Color.primary : Color(.secondarySystemBackground), in: Capsule())
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(on ? .isSelected : [])
+    private var filters: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    Chip(title: "Tutte", on: topic == nil) { topic = nil }
+                    ForEach(store.orderedTopics) { t in
+                        Chip(title: t.title, on: topic == t) { topic = t }
+                    }
+                }
+            }
+            .scrollClipDisabled()
+            if topic == .tecnologia {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        Chip(title: "Tutta", on: area == nil) { area = nil }
+                        ForEach(TechArea.allCases) { a in
+                            Chip(title: a.title, on: area == a) { area = a }
+                        }
+                    }
+                }
+                .scrollClipDisabled()
+            }
+        }
+    }
+
+    private var translationHint: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Titoli non tradotti: l'iPhone deve scaricare inglese e italiano.")
+                .font(.footnote).foregroundStyle(Theme.muted)
+            Button("Riprova la traduzione") { store.translationRequest += 1 }
+                .font(.footnote.weight(.semibold))
+        }
     }
 }
 
-struct NewsRow: View {
+struct NewsCard: View {
     let item: NewsItem
     let isLead: Bool
     @Environment(AppStore.self) private var store
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let source = item.source {
-                Label(source.name, systemImage: source.topic.icon)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(source.topic.color)
-            }
-            Text(store.title(of: item))
-                .font(.system(isLead ? .title2 : .headline, design: .serif).weight(.semibold))
-            Text("Pubblicato il \(item.date.formatted(.dateTime.day().month(.wide).year()))")
-                .font(.footnote).foregroundStyle(.secondary)
+        let title = store.title(of: item)
+        let source = item.source?.name ?? ""
+        if isLead {
+            LeadCard(label: item.label, title: title, source: source, date: item.date,
+                     symbol: item.symbol, tint: item.tint)
+        } else {
+            StoryCard(label: item.label, title: title, source: source, date: item.date,
+                      symbol: item.symbol, tint: item.tint)
         }
-        .padding(.vertical, 6)
     }
 }
 
@@ -124,7 +137,11 @@ struct NewsDetailView: View {
 
     var body: some View {
         List {
-            Section { NewsRow(item: item, isLead: true) }
+            Section {
+                NewsCard(item: item, isLead: true)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
 
             DigestSection(digest: digest, loading: "Leggo l'articolo…")
 
@@ -149,6 +166,8 @@ struct NewsDetailView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.paper)
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if let ready = store.digests[item.id] { digest = ready; return }
@@ -173,7 +192,7 @@ struct DigestSection: View {
                         if !line.title.isEmpty {
                             Text(line.title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                         }
-                        Text(line.text)
+                        Text(line.text).lineSpacing(3)
                     }
                     .padding(.vertical, 2)
                 }

@@ -19,6 +19,8 @@ struct CompaniesView: View {
                 if !mine.isEmpty { Section("Seguite") { ForEach(mine) { row($0) } } }
                 if !others.isEmpty { Section("Altre aziende") { ForEach(others) { row($0) } } }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.paper)
             .navigationTitle("Aziende")
             .searchable(text: $query, prompt: "Nome o sigla")
             .onDisappear { Task { await store.refreshDecisions() } }

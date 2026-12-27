@@ -1,0 +1,40 @@
+name: Anteprima schermate
+# Apre l'app in un simulatore iPhone e ne fotografa le schermate.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  anteprima:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compila
+        run: |
+          set -o pipefail
+          xcodebuild -project Backlitly.xcodeproj -scheme Backlitly -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build | grep -E 'error:|BUILD ' 
+      - name: Fotografa
+        run: |
+          APP=$(find build/Build/Products -name 'Backlitly.app' | head -1)
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" "$APP"; mkdir -p foto
+          ARGS="-onboarded YES -AppleLanguages (it) -AppleLocale it_IT"
+          xcrun simctl launch "$ID" com.adverzjo.backlitly $ARGS; sleep 60
+          xcrun simctl io "$ID" screenshot foto/notizie.png
+          xcrun simctl ui "$ID" appearance dark; sleep 4
+          xcrun simctl io "$ID" screenshot foto/notizie-scuro.png
+          xcrun simctl ui "$ID" appearance light
+          xcrun simctl terminate "$ID" com.adverzjo.backlitly
+          xcrun simctl launch "$ID" com.adverzjo.backlitly $ARGS -apriPrima YES; sleep 60
+          xcrun simctl io "$ID" screenshot foto/dettaglio.png
+          for f in foto/*.png; do sips -Z 1100 "$f" >/dev/null; done; ls -l foto
+      - uses: actions/upload-artifact@v4
+        with:
+          name: schermate
+          path: foto

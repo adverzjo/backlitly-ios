@@ -74,7 +74,7 @@ struct OnboardingView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Le notizie in controluce")
-                            .font(.system(.largeTitle, design: .serif).bold())
+                            .font(.largeTitle.bold())
                         Text("Sempre con la fonte in vista. Scegli i temi che vuoi seguire: potrai cambiarli quando vuoi.")
                             .foregroundStyle(.secondary)
                     }
@@ -83,6 +83,8 @@ struct OnboardingView: View {
                 }
                 Section { TopicPicker() }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.paper)
             .safeAreaInset(edge: .bottom) {
                 Button {
                     store.hasOnboarded = true

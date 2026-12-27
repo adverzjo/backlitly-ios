@@ -5,13 +5,26 @@ struct DecisionsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                if !store.hasEmail { EmailSection() }
-                ForEach(store.followedDecisions) { decision in
-                    NavigationLink(value: decision) { DecisionRow(decision: decision) }
+            Group {
+                if store.hasEmail {
+                    ScrollView {
+                        LazyVStack(spacing: 12) {
+                            ForEach(store.followedDecisions) { decision in
+                                NavigationLink(value: decision) {
+                                    DecisionCard(decision: decision,
+                                                 isLead: decision.id == store.followedDecisions.first?.id)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 24)
+                    }
+                } else {
+                    List { EmailSection() }.scrollContentBackground(.hidden)
                 }
             }
-            .listStyle(.insetGrouped)
+            .background(Theme.paper)
             .overlay {
                 if store.hasEmail && store.followedDecisions.isEmpty {
                     if store.isLoadingDecisions {
@@ -54,20 +67,20 @@ struct EmailSection: View {
     }
 }
 
-struct DecisionRow: View {
+struct DecisionCard: View {
     let decision: Decision
+    let isLead: Bool
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: decision.mainEvent.icon)
-                .font(.title3).foregroundStyle(Color.accentColor).frame(width: 30)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(decision.company?.name ?? "Azienda").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                Text(decision.mainEvent.title).font(.system(.headline, design: .serif))
-                Text(decision.date, format: .dateTime.day().month(.wide).year()).font(.footnote).foregroundStyle(.secondary)
-            }
+        let name = decision.company?.name ?? "Azienda"
+        let event = decision.mainEvent
+        if isLead {
+            LeadCard(label: name, title: event.title, source: "SEC EDGAR", date: decision.date,
+                     symbol: event.icon, tint: Theme.red)
+        } else {
+            StoryCard(label: name, title: event.title, source: "SEC EDGAR", date: decision.date,
+                      symbol: event.icon, tint: Theme.red)
         }
-        .padding(.vertical, 4)
     }
 }
 
@@ -81,7 +94,11 @@ struct DecisionDetailView: View {
 
     var body: some View {
         List {
-            Section { DecisionRow(decision: decision) }
+            Section {
+                DecisionCard(decision: decision, isLead: true)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
 
             Section("Cosa è successo") {
                 ForEach(decision.events, id: \.self) { Label($0.title, systemImage: $0.icon) }
@@ -105,6 +122,8 @@ struct DecisionDetailView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.paper)
         .navigationTitle(companyName)
         .navigationBarTitleDisplayMode(.inline)
         .task {

@@ -36,6 +36,8 @@ struct SettingsView: View {
                     Section { LabeledContent("Ultimo aggiornamento", value: date.formatted(date: .abbreviated, time: .shortened)) }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.paper)
             .navigationTitle("Impostazioni")
             .onChange(of: reminderOn) { updateReminder() }
             .onChange(of: reminderMinutes) { updateReminder() }

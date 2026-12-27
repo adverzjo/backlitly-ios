@@ -27,18 +27,18 @@ enum Topic: String, CaseIterable, Codable, Identifiable {
     var icon: String {
         switch self {
         case .tecnologia: return "cpu"
-        case .mercati: return "building.columns"
+        case .mercati: return "chart.line.uptrend.xyaxis"
         case .attualita: return "globe.europe.africa"
-        case .politica: return "text.book.closed"
+        case .politica: return "building.columns.fill"
         }
     }
 
     var color: Color {
         switch self {
-        case .tecnologia: return .indigo
-        case .mercati: return .teal
-        case .attualita: return .orange
-        case .politica: return .pink
+        case .tecnologia: return Theme.dynamic(light: 0xD3201A, dark: 0xF0392F)
+        case .mercati: return Theme.dynamic(light: 0x1E7F6D, dark: 0x2FA08B)
+        case .attualita: return Theme.dynamic(light: 0xDF8412, dark: 0xF09A2C)
+        case .politica: return Theme.dynamic(light: 0x3558B8, dark: 0x5B7FE0)
         }
     }
 }
@@ -86,6 +86,16 @@ enum TechArea: String, CaseIterable, Identifiable {
         }
     }
 
+    var icon: String {
+        switch self {
+        case .ai: return "brain.head.profile"
+        case .robotica: return "gearshape.2.fill"
+        case .sviluppo: return "chevron.left.forwardslash.chevron.right"
+        case .sicurezza: return "lock.shield.fill"
+        case .cloud: return "cpu.fill"
+        }
+    }
+
     /// Parole cercate nel titolo originale: una notizia può stare in più aree.
     private var pattern: String {
         switch self {
@@ -122,6 +132,10 @@ struct NewsItem: Identifiable, Codable, Hashable {
     let excerpt: String
 
     var source: Source? { Catalog.source(sourceID) }
+
+    var label: String { source?.area?.title ?? source?.topic.title ?? "Notizia" }
+    var symbol: String { source?.area?.icon ?? source?.topic.icon ?? "newspaper" }
+    var tint: Color { source?.topic.color ?? Theme.red }
 
     func belongs(to area: TechArea) -> Bool {
         source?.area == area || area.matches(title)
