@@ -29,7 +29,7 @@ struct NewsView: View {
         guard topic == nil, query.isEmpty else { return [] }
         var used = Set<String>()
         let candidates = items.filter { $0.source?.forEveryone == true && used.insert($0.sourceID).inserted }
-        let order: [Topic] = [.futuro, .mercati, .attualita, .futuro, .mercati]
+        let order: [Topic] = [.futuro, .scienza, .mercati, .psicologia, .attualita]
         var result: [NewsItem] = []
         for t in order {
             if let next = candidates.first(where: { c in
@@ -105,7 +105,7 @@ struct NewsView: View {
             // Solo per le anteprime automatiche: apre la prima notizia di tecnologia.
             .onChange(of: store.lastUpdate) {
                 if UserDefaults.standard.bool(forKey: "apriPrima"), path.isEmpty,
-                   let first = store.news(for: .futuro).first { path = [first] }
+                   let first = store.news(for: .scienza).first { path = [first] }
                 if let name = UserDefaults.standard.string(forKey: "tema") { topic = Topic(rawValue: name) }
             }
             #endif

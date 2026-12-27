@@ -35,8 +35,11 @@ jobs:
           for x in n: c[x['sourceID']].append(x['title'])
           for k,v in sorted(c.items()): print('FONTE',k,len(v),' | '.join(t[:90] for t in v[:12]))
           PY
-          xcrun simctl launch "$ID" com.adverzjo.backlitly $ARGS -tema futuro; sleep 45
-          xcrun simctl io "$ID" screenshot foto/futuro.png
+          xcrun simctl launch "$ID" com.adverzjo.backlitly $ARGS -tema scienza; sleep 35
+          xcrun simctl io "$ID" screenshot foto/scienza.png
+          xcrun simctl terminate "$ID" com.adverzjo.backlitly
+          xcrun simctl launch "$ID" com.adverzjo.backlitly $ARGS -tema psicologia; sleep 35
+          xcrun simctl io "$ID" screenshot foto/psicologia.png
           xcrun simctl terminate "$ID" com.adverzjo.backlitly
           xcrun simctl launch "$ID" com.adverzjo.backlitly $ARGS -apriPrima YES; sleep 60
           xcrun simctl io "$ID" screenshot foto/dettaglio.png

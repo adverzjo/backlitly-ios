@@ -3,7 +3,7 @@ import Foundation
 /// Tiene solo le notizie vere: niente eventi, bandi, agende o contenuti senza testo.
 enum NewsFilter {
     /// Sezioni dei siti che non contengono notizie.
-    private static let paths = "/(events?|calendar|webinars?|presentations|podcasts?|concorso-o-selezione|bando-di-gara|microdati|sistema-informativo[^/]*|careers?|jobs)/"
+    private static let paths = "/(events?|calendar|webinars?|presentations|podcasts?|videos?|films?|portraits|turning-points|concorso-o-selezione|bando-di-gara|microdati|sistema-informativo[^/]*|careers?|jobs)/"
 
     /// Titoli di inviti, avvisi e rubriche.
     private static let titles = [
@@ -13,6 +13,7 @@ enum NewsFilter {
         "\\b(seeking|seeks|request for) (public )?comments?\\b",
         "\\b(concorso|bando|gara d'appalto|avviso pubblico|seminario|convegno|save-the-date|iscrizioni aperte)\\b",
         "^(ep today|video friday|spotlight:|presentation:|podcast:|agenda|daily news|weekly (meetings|agenda|schedule))",
+        "\\b(management board|meeting highlights|podcast episodes|must-read books|recensione)\\b",
         "^(factsheet|read-out|hugging face memo)|newsletter|weekly roundup|aws heroes|most popular stories",
         "\\b(named (head|dean|director)|step(s|ping)? down as|members elected|enforcement actions?|invites? comments?)\\b",
         "\\b(we're hiring|cashback|saveback|euro al mese|bonus da \\d+ euro|codice sconto)\\b",

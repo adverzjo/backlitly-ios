@@ -18,6 +18,17 @@ struct Digest {
 /// Prepara la sintesi: con l'AI del telefono se c'è, altrimenti con un breve estratto tradotto.
 enum Digester {
     static func news(_ item: NewsItem, inDepth: Bool) async -> Digest {
+        let digest = await prepare(item, inDepth: inDepth)
+        let caution: String
+        switch item.source?.topic {
+        case .scienza: caution = " Non è un consiglio medico: per la tua salute parla con il medico."
+        case .psicologia: caution = " Non sostituisce il parere di uno psicologo o di un medico."
+        default: return digest
+        }
+        return Digest(lines: digest.lines, origin: digest.origin, note: digest.note + caution)
+    }
+
+    private static func prepare(_ item: NewsItem, inDepth: Bool) async -> Digest {
         var text = item.excerpt
         if text.count < 1500, let page = try? await ArticleReader.text(at: item.link), page.count > text.count {
             text = page
@@ -33,6 +44,18 @@ enum Digester {
                                NoteLine(title: "Cosa può cambiare per famiglie e imprese", text: n.impact),
                                NoteLine(title: "Cosa resta incerto", text: n.uncertainty)],
                               extra: " Le previsioni sono della fonte, non dell'app, e non sono consigli di investimento.")
+                }
+            } else if topic == .scienza {
+                if let n = try? await Explainer.science(title: item.title, text: text) {
+                    return ai([NoteLine(title: "", text: n.summary), NoteLine(title: "A che punto è", text: n.stage),
+                               NoteLine(title: "Chi può trarne beneficio", text: n.benefits),
+                               NoteLine(title: "Limiti e prossimi passi", text: n.limits)])
+                }
+            } else if topic == .psicologia {
+                if let n = try? await Explainer.mind(title: item.title, text: text) {
+                    return ai([NoteLine(title: "", text: n.summary), NoteLine(title: "Su cosa si basa", text: n.evidence),
+                               NoteLine(title: "Nella vita di tutti i giorni", text: n.practice),
+                               NoteLine(title: "Limiti e cautele", text: n.limits)])
                 }
             } else if inDepth {
                 if let n = try? await Explainer.tech(title: item.title, text: text) {

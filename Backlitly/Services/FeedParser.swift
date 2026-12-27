@@ -63,6 +63,7 @@ final class FeedParser: NSObject, XMLParserDelegate {
               let url = Self.absolute(link, source: source), url.scheme == "https" || url.scheme == "http",
               let when = TextTools.date(date),
               NewsFilter.keeps(title: cleanTitle, link: url, date: when), Language.isReadable(cleanTitle),
+              !(source?.language == "IT" && Language.isSurelyEnglish(cleanTitle)),
               source?.section.map({ url.path.contains($0) }) ?? true else { return }
         items.append(NewsItem(id: link, title: cleanTitle, link: url, date: when, sourceID: sourceID,
                               excerpt: String(TextTools.plain(String(excerpt.prefix(40_000))).prefix(6000))))

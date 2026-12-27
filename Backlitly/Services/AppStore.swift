@@ -4,6 +4,14 @@ import NaturalLanguage
 import Translation
 
 enum Language {
+    /// Le fonti italiane a volte ripubblicano gli articoli tradotti in inglese.
+    static func isSurelyEnglish(_ text: String) -> Bool {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.languageConstraints = [.english, .italian]
+        recognizer.processString(text)
+        return (recognizer.languageHypotheses(withMaximum: 1)[.english] ?? 0) > 0.9
+    }
+
     /// Alcune fonti pubblicano lo stesso articolo in molte lingue: bastano italiano e inglese.
     static func isReadable(_ text: String) -> Bool {
         let recognizer = NLLanguageRecognizer()
@@ -63,6 +71,7 @@ final class AppStore {
             topics = Set(saved.compactMap(Topic.init(rawValue:)))
             // Chi aveva già l'app trova attivo anche il nuovo tema.
             if !d.bool(forKey: "temaFuturo") { topics.insert(.futuro) }
+            if !d.bool(forKey: "temiScienzaMente") { topics.formUnion([.scienza, .psicologia]) }
         } else {
             topics = Set(Topic.allCases)
         }
@@ -72,6 +81,7 @@ final class AppStore {
             followed = Catalog.defaultFollowed
         }
         d.set(true, forKey: "temaFuturo")
+        d.set(true, forKey: "temiScienzaMente")
         email = d.string(forKey: "email") ?? ""
         if let data = try? Data(contentsOf: Self.cacheURL),
            let cache = try? JSONDecoder().decode(Cache.self, from: data) {
