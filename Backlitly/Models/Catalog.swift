@@ -6,8 +6,6 @@ enum Catalog {
     static let sources: [Source] = [
         Source(id: "scienzainrete", name: "Scienza in rete", feed: "https://www.scienzainrete.it/rss.xml",
                topic: .scienza, kind: .giornalismo, language: "IT", forEveryone: true),
-        Source(id: "nih", name: "NIH · Istituti di sanità USA", feed: "https://www.nih.gov/news-releases/feed.xml",
-               topic: .scienza, kind: .ricerca, language: "EN", forEveryone: true),
         Source(id: "sciencedaily", name: "ScienceDaily · Salute", feed: "https://www.sciencedaily.com/rss/top/health.xml",
                topic: .scienza, kind: .giornalismo, language: "EN", forEveryone: true),
         Source(id: "ema", name: "Agenzia europea dei medicinali", feed: "https://www.ema.europa.eu/en/news.xml",
