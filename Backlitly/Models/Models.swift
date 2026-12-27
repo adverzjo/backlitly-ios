@@ -96,6 +96,16 @@ enum TechArea: String, CaseIterable, Identifiable {
         }
     }
 
+    var color: Color {
+        switch self {
+        case .ai: return Theme.dynamic(light: 0xD3201A, dark: 0xF0392F)
+        case .robotica: return Theme.dynamic(light: 0xDF8412, dark: 0xF09A2C)
+        case .sviluppo: return Theme.dynamic(light: 0x3558B8, dark: 0x5B7FE0)
+        case .sicurezza: return Theme.dynamic(light: 0x1E7F6D, dark: 0x2FA08B)
+        case .cloud: return Theme.dynamic(light: 0x7D4AA8, dark: 0x9E6BCB)
+        }
+    }
+
     /// Parole cercate nel titolo originale: una notizia può stare in più aree.
     private var pattern: String {
         switch self {
@@ -133,9 +143,17 @@ struct NewsItem: Identifiable, Codable, Hashable {
 
     var source: Source? { Catalog.source(sourceID) }
 
-    var label: String { source?.area?.title ?? source?.topic.title ?? "Notizia" }
-    var symbol: String { source?.area?.icon ?? source?.topic.icon ?? "newspaper" }
-    var tint: Color { source?.topic.color ?? Theme.red }
+    /// L'area principale: per le fonti che parlano di tutto decide il titolo.
+    var mainArea: TechArea? {
+        guard let source, source.topic == .tecnologia else { return nil }
+        guard ["infoq", "github", "cloudflare", "nvidia"].contains(source.id) else { return source.area }
+        let order: [TechArea] = [.sicurezza, .robotica, .ai, .cloud, .sviluppo]
+        return order.first { $0.matches(title) } ?? source.area
+    }
+
+    var label: String { mainArea?.title ?? source?.topic.title ?? "Notizia" }
+    var symbol: String { mainArea?.icon ?? source?.topic.icon ?? "newspaper" }
+    var tint: Color { mainArea?.color ?? source?.topic.color ?? Theme.red }
 
     func belongs(to area: TechArea) -> Bool {
         source?.area == area || area.matches(title)

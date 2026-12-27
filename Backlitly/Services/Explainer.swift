@@ -73,4 +73,13 @@ enum Explainer {
         try await LanguageModelSession(instructions: rules)
             .respond(to: prompt("Comunicato di \(company)", text), generating: DecisionNote.self).content
     }
+
+    /// Secondo tentativo, più semplice: solo testo e un brano più corto.
+    static func plain(title: String, text: String) async throws -> String {
+        let answer = try await LanguageModelSession(instructions: rules)
+            .respond(to: "Riassumi in italiano, in tre o quattro frasi.\n\nTitolo: \(title)\n\nTesto: \(text.prefix(3000))")
+            .content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard answer.count > 40 else { throw FetchError.empty }
+        return answer
+    }
 }

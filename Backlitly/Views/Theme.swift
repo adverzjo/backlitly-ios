@@ -61,7 +61,7 @@ struct LeadCard: View {
             HStack(alignment: .bottom) {
                 CardMeta(source: source, date: date, light: true)
                 Spacer(minLength: 12)
-                BacklitMark(symbol: symbol, tint: tint, size: 112)
+                BacklitMark(symbol: symbol, tint: tint, size: 96)
             }
         }
         .padding(20)

@@ -22,6 +22,7 @@ enum Digester {
         if text.count < 1500, let page = try? await ArticleReader.text(at: item.link), page.count > text.count {
             text = page
         }
+        text = afterTitle(text, title: item.title)
         guard text.count > 80 else { return empty("La fonte non pubblica un testo leggibile dall'app: apri l'articolo completo.") }
 
         if Explainer.isAvailable {
@@ -34,6 +35,9 @@ enum Digester {
             } else if let n = try? await Explainer.brief(title: item.title, text: text) {
                 return ai([NoteLine(title: "", text: n.summary)])
             }
+            if let summary = try? await Explainer.plain(title: item.title, text: text) {
+                return ai([NoteLine(title: "", text: summary)])
+            }
         }
         return await extract(text)
     }
@@ -45,7 +49,18 @@ enum Digester {
         if Explainer.isAvailable, let n = try? await Explainer.decision(company: company, text: text) {
             return ai([NoteLine(title: "", text: n.what), NoteLine(title: "Chi coinvolge", text: n.who)])
         }
+        if Explainer.isAvailable, let summary = try? await Explainer.plain(title: "Comunicato di \(company)", text: text) {
+            return ai([NoteLine(title: "", text: summary)])
+        }
         return await extract(text)
+    }
+
+    /// Alcune pagine ripetono menu e titolo prima dell'articolo: si parte da dopo il titolo.
+    private static func afterTitle(_ text: String, title: String) -> String {
+        guard let range = text.range(of: title, options: .caseInsensitive),
+              text.distance(from: text.startIndex, to: range.lowerBound) < 400 else { return text }
+        let rest = text[range.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+        return rest.count > 200 ? rest : text
     }
 
     private static func ai(_ lines: [NoteLine]) -> Digest {
