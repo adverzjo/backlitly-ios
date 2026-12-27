@@ -1,0 +1,16 @@
+name: Controlla fonti
+# Mostra stato, ultime date e numero di articoli di ogni feed del catalogo.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  fonti:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          grep -oE 'feed: "[^"]+"' Backlitly/Models/Catalog.swift | cut -d'"' -f2 | while read -r u; do
+            c=$(curl -sL -m 25 -A "Backlitly/0.6 (app iOS)" -o f.xml -w '%{http_code}' "$u" || true)
+            echo "FEED $c $(grep -cE '<(item|entry)[ >]' f.xml) $u :: $(grep -oE '<(pubDate|published)>[^<]+' f.xml | head -3 | cut -d'>' -f2 | tr '\n' ';')"
+          done
