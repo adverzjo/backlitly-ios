@@ -62,7 +62,7 @@ final class AppStore {
         email = d.string(forKey: "email") ?? ""
         if let data = try? Data(contentsOf: Self.cacheURL),
            let cache = try? JSONDecoder().decode(Cache.self, from: data) {
-            news = cache.news
+            news = cache.news.filter(NewsFilter.keeps)
             decisions = cache.decisions
             lastUpdate = cache.date
             italianTitles = cache.titles ?? [:]
@@ -132,7 +132,7 @@ final class AppStore {
             }
         }
         // Una fonte che non risponde mantiene le notizie già scaricate.
-        let kept = news.filter { fresh[$0.sourceID] == nil && $0.source != nil }
+        let kept = news.filter { fresh[$0.sourceID] == nil && $0.source != nil && NewsFilter.keeps($0) }
         var seen = Set<String>()
         news = (fresh.values.flatMap { $0 } + kept)
             .filter { seen.insert($0.id).inserted }

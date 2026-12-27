@@ -1,0 +1,33 @@
+import Foundation
+
+/// Tiene solo le notizie vere: niente eventi, bandi, agende o contenuti senza testo.
+enum NewsFilter {
+    /// Sezioni dei siti che non contengono notizie.
+    private static let paths = "/(events?|calendar|webinars?|presentations|podcasts?|concorso-o-selezione|bando-di-gara|microdati|sistema-informativo[^/]*|careers?|jobs)/"
+
+    /// Titoli di inviti, avvisi e rubriche.
+    private static let titles = [
+        "\\b(workshops?|webinars?|save the date|kick-?off|hackathon|symposium|livestream)\\b",
+        "\\b(register|sign up|apply|join us) (now|today|by|for|at)\\b",
+        "\\bcall for (papers|proposals|applications|nominations|speakers|participation|evidence)\\b",
+        "\\b(seeking|seeks|request for) (public )?comments?\\b",
+        "\\b(concorso|bando|gara d'appalto|avviso pubblico|seminario|convegno|save-the-date|iscrizioni aperte)\\b",
+        "^(ep today|video friday|spotlight:|presentation:|podcast:|agenda|daily news|weekly (meetings|agenda|schedule))",
+        "\\b(conference (&|and) expo|career week|awareness month)\\b"
+    ].joined(separator: "|")
+
+    /// Oltre due mesi non è più una notizia.
+    private static let maxAge: TimeInterval = 60 * 24 * 3600
+
+    static func keeps(title: String, link: URL, date: Date, now: Date = .now) -> Bool {
+        // Una data futura è quella di un evento, non di un articolo.
+        guard date <= now.addingTimeInterval(3 * 3600), date >= now.addingTimeInterval(-maxAge) else { return false }
+        let options: String.CompareOptions = [.regularExpression, .caseInsensitive]
+        if (link.path + "/").range(of: paths, options: options) != nil { return false }
+        return title.range(of: titles, options: options) == nil
+    }
+
+    static func keeps(_ item: NewsItem) -> Bool {
+        keeps(title: item.title, link: item.link, date: item.date)
+    }
+}
