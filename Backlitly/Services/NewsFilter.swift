@@ -13,6 +13,8 @@ enum NewsFilter {
         "\\b(seeking|seeks|request for) (public )?comments?\\b",
         "\\b(concorso|bando|gara d'appalto|avviso pubblico|seminario|convegno|save-the-date|iscrizioni aperte)\\b",
         "^(ep today|video friday|spotlight:|presentation:|podcast:|agenda|daily news|weekly (meetings|agenda|schedule))",
+        "\\b(executive director|business hours|end-of-year message|expressions of interest|submissions start)\\b",
+        "\\b(our favorite|favorite books|books of 20\\d\\d|libri scelti|top (six|five|\\d+) insights)\\b",
         "\\b(management board|meeting highlights|podcast episodes|must-read books|recensione)\\b",
         "^(factsheet|read-out|hugging face memo)|newsletter|weekly roundup|aws heroes|most popular stories",
         "\\b(named (head|dean|director)|step(s|ping)? down as|members elected|enforcement actions?|invites? comments?)\\b",

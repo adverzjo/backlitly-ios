@@ -45,7 +45,8 @@ struct NewsView: View {
             .map { Array($0) }
             .sorted { a, b in
                 let x = a[0].source?.forEveryone ?? false, y = b[0].source?.forEveryone ?? false
-                return x == y ? a[0].date > b[0].date : x
+                if x != y { return x }
+                return a[0].date == b[0].date ? a[0].sourceID < b[0].sourceID : a[0].date > b[0].date
             }
         var result: [NewsItem] = []
         while !queues.isEmpty {
@@ -56,21 +57,24 @@ struct NewsView: View {
     }
 
     var body: some View {
+        let top = highlights
+        let groups = days
+        // Una sola scheda grande: la prima dell'elenco.
+        let leadID = query.isEmpty ? (top.first ?? groups.first?.items.first)?.id : nil
         NavigationStack(path: $path) {
             ScrollView {
+                filters
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
                 LazyVStack(alignment: .leading, spacing: 12) {
-                    filters
                     if store.translationFailed { translationHint }
-                    if !highlights.isEmpty {
+                    if !top.isEmpty {
                         SectionTitle(text: "In evidenza")
-                        ForEach(highlights) { card($0, isLead: $0.id == highlights.first?.id) }
+                        ForEach(top) { card($0, isLead: $0.id == leadID) }
                     }
-                    ForEach(days, id: \.day) { group in
+                    ForEach(groups, id: \.day) { group in
                         DayHeader(day: group.day)
-                        ForEach(group.items) { item in
-                            card(item, isLead: topic != nil && query.isEmpty && group.day == days.first?.day
-                                 && item.id == group.items.first?.id)
-                        }
+                        ForEach(group.items) { card($0, isLead: $0.id == leadID) }
                     }
                     if !store.failedNames.isEmpty {
                         Text("Non aggiornate: \(store.failedNames.joined(separator: ", ")).")
@@ -79,6 +83,8 @@ struct NewsView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
+                // Cambiando tema o area l'elenco riparte da capo.
+                .id("\(topic?.rawValue ?? "")-\(area?.rawValue ?? "")")
             }
             .background(Theme.paper)
             .overlay {

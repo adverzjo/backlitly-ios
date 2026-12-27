@@ -20,7 +20,7 @@ enum TextTools {
 
     private static let mailFormats = ["EEE, d MMM yyyy HH:mm:ss Z", "EEE, d MMM yyyy HH:mm:ss zzz",
                                       "EEE, d MMM yyyy HH:mm Z", "yyyy-MM-dd",
-                                      "MM/dd/yyyy, HH:mm", "MM/dd/yyyy - HH:mm"]
+                                      "EEE, MM/dd/yyyy - HH:mm"]
 
     static func date(_ raw: String) -> Date? {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
