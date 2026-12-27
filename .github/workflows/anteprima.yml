@@ -33,7 +33,10 @@ jobs:
           xcrun simctl terminate "$ID" com.adverzjo.backlitly
           xcrun simctl launch "$ID" com.adverzjo.backlitly $ARGS -apriPrima YES; sleep 60
           xcrun simctl io "$ID" screenshot foto/dettaglio.png
-          for f in foto/*.png; do sips -Z 1100 "$f" >/dev/null; done; ls -l foto
+          for f in foto/*.png; do
+            sips -Z 1100 -s format jpeg -s formatOptions 60 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "FOTO-INIZIO $(basename "${f%.png}")"; base64 -i "${f%.png}.jpg" | fold -w 4000; echo "FOTO-FINE"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: schermate
