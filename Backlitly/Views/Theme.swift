@@ -144,6 +144,14 @@ struct DayHeader: View {
     }
 
     var body: some View {
+        SectionTitle(text: text)
+    }
+}
+
+struct SectionTitle: View {
+    let text: String
+
+    var body: some View {
         Text(text)
             .font(.title3.weight(.bold))
             .foregroundStyle(Theme.ink)

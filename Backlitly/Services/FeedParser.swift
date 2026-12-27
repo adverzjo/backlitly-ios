@@ -58,11 +58,11 @@ final class FeedParser: NSObject, XMLParserDelegate {
 
     private func append() {
         let source = Catalog.source(sourceID)
-        let cleanTitle = TextTools.plain(title)
+        let cleanTitle = NewsFilter.clean(TextTools.plain(title))
         guard !cleanTitle.isEmpty,
               let url = Self.absolute(link, source: source), url.scheme == "https" || url.scheme == "http",
               let when = TextTools.date(date),
-              NewsFilter.keeps(title: cleanTitle, link: url, date: when),
+              NewsFilter.keeps(title: cleanTitle, link: url, date: when), Language.isReadable(cleanTitle),
               source?.section.map({ url.path.contains($0) }) ?? true else { return }
         items.append(NewsItem(id: link, title: cleanTitle, link: url, date: when, sourceID: sourceID,
                               excerpt: String(TextTools.plain(String(excerpt.prefix(40_000))).prefix(6000))))

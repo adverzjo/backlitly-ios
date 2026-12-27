@@ -18,9 +18,25 @@ struct NewsView: View {
     }
 
     private var days: [(day: Date, items: [NewsItem])] {
-        Dictionary(grouping: items) { Calendar.current.startOfDay(for: $0.date) }
+        let shown = Set(highlights.map(\.id))
+        return Dictionary(grouping: items.filter { !shown.contains($0.id) }) { Calendar.current.startOfDay(for: $0.date) }
             .sorted { $0.key > $1.key }
             .map { (day: $0.key, items: Self.mixed($0.value)) }
+    }
+
+    /// In apertura, le notizie più recenti scritte per tutti: una per fonte, alternando i temi.
+    private var highlights: [NewsItem] {
+        guard topic == nil, query.isEmpty else { return [] }
+        var used = Set<String>()
+        let candidates = items.filter { $0.source?.forEveryone == true && used.insert($0.sourceID).inserted }
+        let order: [Topic] = [.futuro, .mercati, .attualita, .futuro, .mercati]
+        var result: [NewsItem] = []
+        for t in order {
+            if let next = candidates.first(where: { c in
+                c.source?.topic == t && !result.contains { $0.id == c.id }
+            }) { result.append(next) }
+        }
+        return result
     }
 
     /// Alterna le fonti, partendo da quelle scritte per tutti, così nessuna occupa tutta la giornata.
@@ -45,13 +61,15 @@ struct NewsView: View {
                 LazyVStack(alignment: .leading, spacing: 12) {
                     filters
                     if store.translationFailed { translationHint }
+                    if !highlights.isEmpty {
+                        SectionTitle(text: "In evidenza")
+                        ForEach(highlights) { card($0, isLead: $0.id == highlights.first?.id) }
+                    }
                     ForEach(days, id: \.day) { group in
                         DayHeader(day: group.day)
                         ForEach(group.items) { item in
-                            NavigationLink(value: item) {
-                                NewsCard(item: item, isLead: item.id == group.items.first?.id && query.isEmpty)
-                            }
-                            .buttonStyle(.plain)
+                            card(item, isLead: topic != nil && query.isEmpty && group.day == days.first?.day
+                                 && item.id == group.items.first?.id)
                         }
                     }
                     if !store.failedNames.isEmpty {
@@ -92,6 +110,11 @@ struct NewsView: View {
             }
             #endif
         }
+    }
+
+    private func card(_ item: NewsItem, isLead: Bool) -> some View {
+        NavigationLink(value: item) { NewsCard(item: item, isLead: isLead) }
+            .buttonStyle(.plain)
     }
 
     private var filters: some View {

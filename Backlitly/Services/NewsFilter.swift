@@ -13,6 +13,8 @@ enum NewsFilter {
         "\\b(seeking|seeks|request for) (public )?comments?\\b",
         "\\b(concorso|bando|gara d'appalto|avviso pubblico|seminario|convegno|save-the-date|iscrizioni aperte)\\b",
         "^(ep today|video friday|spotlight:|presentation:|podcast:|agenda|daily news|weekly (meetings|agenda|schedule))",
+        "^(factsheet|read-out|hugging face memo)|newsletter|weekly roundup|aws heroes|most popular stories",
+        "\\b(named (head|dean|director)|step(s|ping)? down as|members elected|enforcement actions?|invites? comments?)\\b",
         "\\b(we're hiring|cashback|saveback|euro al mese|bonus da \\d+ euro|codice sconto)\\b",
         "^(il punto$|the download|top of the charts|our (most popular|top))|top (five|ten) posts",
         "\\b(conference (&|and) expo|career week|awareness month)\\b"
@@ -26,7 +28,14 @@ enum NewsFilter {
         guard date <= now.addingTimeInterval(3 * 3600), date >= now.addingTimeInterval(-maxAge) else { return false }
         let options: String.CompareOptions = [.regularExpression, .caseInsensitive]
         if (link.path + "/").range(of: paths, options: options) != nil { return false }
-        return title.range(of: titles, options: options) == nil
+        let plain = title.replacingOccurrences(of: "’", with: "'")
+        return plain.range(of: titles, options: options) == nil
+    }
+
+    /// Toglie le etichette ripetute davanti ai titoli.
+    static func clean(_ title: String) -> String {
+        title.replacingOccurrences(of: "^(press release|comunicat[oi] stampa|n\\. ?\\d+) [-–] ", with: "",
+                                   options: [.regularExpression, .caseInsensitive])
     }
 
     static func keeps(_ item: NewsItem) -> Bool {

@@ -4,6 +4,16 @@ import NaturalLanguage
 import Translation
 
 enum Language {
+    /// Alcune fonti pubblicano lo stesso articolo in molte lingue: bastano italiano e inglese.
+    static func isReadable(_ text: String) -> Bool {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.languageConstraints = [.english, .italian, .french, .german, .spanish, .portuguese]
+        recognizer.processString(text)
+        let best = recognizer.languageHypotheses(withMaximum: 1).first
+        guard let best, best.value > 0.8 else { return true }
+        return best.key == .english || best.key == .italian
+    }
+
     static func isEnglish(_ text: String) -> Bool {
         let recognizer = NLLanguageRecognizer()
         recognizer.languageConstraints = [.english, .italian]
