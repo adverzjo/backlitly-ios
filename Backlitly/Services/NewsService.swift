@@ -19,6 +19,6 @@ enum NewsService {
         request.setValue("Backlitly/0.2 (app iOS)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, http.statusCode != 200 { throw FetchError.status(http.statusCode) }
-        return FeedParser(sourceID: source.id).parse(data, limit: 15)
+        return FeedParser(sourceID: source.id).parse(data, limit: source.topic == .tecnologia ? 8 : 12)
     }
 }

@@ -3,13 +3,13 @@ import SwiftUI
 struct NewsView: View {
     @Environment(AppStore.self) private var store
     @State private var topic: Topic?
-    @State private var area: TechArea?
+    @State private var area: Area?
     @State private var query = ""
     @State private var path: [NewsItem] = []
 
     private var items: [NewsItem] {
         var base = store.news(for: topic)
-        if topic == .tecnologia, let area { base = base.filter { $0.belongs(to: area) } }
+        if let area, area.topic == topic { base = base.filter { $0.belongs(to: area) } }
         guard !query.isEmpty else { return base }
         return base.filter {
             $0.title.localizedCaseInsensitiveContains(query)
@@ -20,7 +20,23 @@ struct NewsView: View {
     private var days: [(day: Date, items: [NewsItem])] {
         Dictionary(grouping: items) { Calendar.current.startOfDay(for: $0.date) }
             .sorted { $0.key > $1.key }
-            .map { (day: $0.key, items: $0.value) }
+            .map { (day: $0.key, items: Self.mixed($0.value)) }
+    }
+
+    /// Alterna le fonti, partendo da quelle scritte per tutti, così nessuna occupa tutta la giornata.
+    private static func mixed(_ items: [NewsItem]) -> [NewsItem] {
+        var queues = Dictionary(grouping: items, by: \.sourceID).values
+            .map { Array($0) }
+            .sorted { a, b in
+                let x = a[0].source?.forEveryone ?? false, y = b[0].source?.forEveryone ?? false
+                return x == y ? a[0].date > b[0].date : x
+            }
+        var result: [NewsItem] = []
+        while !queues.isEmpty {
+            for i in queues.indices { result.append(queues[i].removeFirst()) }
+            queues.removeAll { $0.isEmpty }
+        }
+        return result
     }
 
     var body: some View {
@@ -71,7 +87,8 @@ struct NewsView: View {
             // Solo per le anteprime automatiche: apre la prima notizia di tecnologia.
             .onChange(of: store.lastUpdate) {
                 if UserDefaults.standard.bool(forKey: "apriPrima"), path.isEmpty,
-                   let first = store.news(for: .tecnologia).first { path = [first] }
+                   let first = store.news(for: .futuro).first { path = [first] }
+                if let name = UserDefaults.standard.string(forKey: "tema") { topic = Topic(rawValue: name) }
             }
             #endif
         }
@@ -88,11 +105,11 @@ struct NewsView: View {
                 }
             }
             .scrollClipDisabled()
-            if topic == .tecnologia {
+            if !Area.of(topic).isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        Chip(title: "Tutta", on: area == nil) { area = nil }
-                        ForEach(TechArea.allCases) { a in
+                        Chip(title: "Tutto", on: area?.topic != topic) { area = nil }
+                        ForEach(Area.of(topic)) { a in
                             Chip(title: a.title, on: area == a) { area = a }
                         }
                     }
@@ -134,6 +151,10 @@ struct NewsDetailView: View {
     let item: NewsItem
     @Environment(AppStore.self) private var store
     @State private var digest: Digest?
+    @AppStorage("approfondito") private var inDepth = false
+
+    private var hasLevels: Bool { item.source?.topic == .tecnologia || item.source?.topic == .futuro }
+    private var cacheKey: String { item.id + (hasLevels && inDepth ? "#tecnico" : "") }
 
     var body: some View {
         List {
@@ -141,6 +162,16 @@ struct NewsDetailView: View {
                 NewsCard(item: item, isLead: true)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
+            }
+
+            if hasLevels && Explainer.isAvailable {
+                Picker("Livello della sintesi", selection: $inDepth) {
+                    Text("Semplice").tag(false)
+                    Text("Tecnico").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
 
             DigestSection(digest: digest, loading: "Leggo l'articolo…")
@@ -169,12 +200,14 @@ struct NewsDetailView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.paper)
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            if let ready = store.digests[item.id] { digest = ready; return }
-            let new = await Digester.news(item)
+        .task(id: inDepth) {
+            let key = cacheKey
+            if let ready = store.digests[key] { digest = ready; return }
+            digest = nil
+            let new = await Digester.news(item, inDepth: hasLevels && inDepth)
             guard !Task.isCancelled else { return }
             digest = new
-            if new.origin != .none { store.digests[item.id] = new }
+            if new.origin != .none { store.digests[key] = new }
         }
     }
 }

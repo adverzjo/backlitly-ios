@@ -57,12 +57,21 @@ final class FeedParser: NSObject, XMLParserDelegate {
     }
 
     private func append() {
+        let source = Catalog.source(sourceID)
         let cleanTitle = TextTools.plain(title)
         guard !cleanTitle.isEmpty,
-              let url = URL(string: link), url.scheme == "https" || url.scheme == "http",
+              let url = Self.absolute(link, source: source), url.scheme == "https" || url.scheme == "http",
               let when = TextTools.date(date),
-              NewsFilter.keeps(title: cleanTitle, link: url, date: when) else { return }
+              NewsFilter.keeps(title: cleanTitle, link: url, date: when),
+              source?.section.map({ url.path.contains($0) }) ?? true else { return }
         items.append(NewsItem(id: link, title: cleanTitle, link: url, date: when, sourceID: sourceID,
                               excerpt: String(TextTools.plain(String(excerpt.prefix(40_000))).prefix(6000))))
+    }
+
+    /// Alcuni feed scrivono i link senza il nome del sito.
+    private static func absolute(_ link: String, source: Source?) -> URL? {
+        if link.hasPrefix("http") { return URL(string: link) }
+        guard let host = source.flatMap({ URL(string: $0.feed)?.host() }) else { return nil }
+        return URL(string: "https://\(host)/" + link.drop { $0 == "/" })
     }
 }

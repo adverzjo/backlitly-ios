@@ -14,6 +14,30 @@ struct TechNote {
 }
 
 @Generable
+struct PlainNote {
+    @Guide(description: "Di cosa si tratta, in tre o quattro frasi in italiano, spiegate a chi non è esperto e senza sigle non spiegate")
+    var summary: String
+    @Guide(description: "Benefici concreti per le persone o le imprese citati nel testo, in italiano. Se il testo non ne parla, scrivi: Non indicato")
+    var benefits: String
+    @Guide(description: "Cosa può cambiare nella vita quotidiana, nel lavoro o nella società secondo il testo, in italiano. Se il testo non ne parla, scrivi: Non indicato")
+    var impact: String
+    @Guide(description: "Limiti, rischi o dubbi citati nel testo, in italiano. Se il testo non ne parla, scrivi: Non indicato")
+    var limits: String
+}
+
+@Generable
+struct MarketNote {
+    @Guide(description: "Di cosa si tratta, in tre o quattro frasi in italiano, spiegate a chi non è esperto di economia")
+    var summary: String
+    @Guide(description: "Previsioni o stime presenti nel testo, con chi le fa, numeri e periodo, in italiano. Se il testo non ne contiene, scrivi: Non indicato")
+    var forecast: String
+    @Guide(description: "Cosa può cambiare per famiglie, lavoratori e imprese secondo il testo, in italiano. Se il testo non ne parla, scrivi: Non indicato")
+    var impact: String
+    @Guide(description: "Cosa resta incerto o quali rischi cita il testo, in italiano. Se il testo non ne parla, scrivi: Non indicato")
+    var uncertainty: String
+}
+
+@Generable
 struct DecisionNote {
     @Guide(description: "Cosa è successo, in tre o quattro frasi in italiano, con le cifre presenti nel testo")
     var what: String
@@ -62,6 +86,16 @@ enum Explainer {
     static func tech(title: String, text: String) async throws -> TechNote {
         try await LanguageModelSession(instructions: rules)
             .respond(to: prompt(title, text), generating: TechNote.self).content
+    }
+
+    static func everyday(title: String, text: String) async throws -> PlainNote {
+        try await LanguageModelSession(instructions: rules)
+            .respond(to: prompt(title, text), generating: PlainNote.self).content
+    }
+
+    static func market(title: String, text: String) async throws -> MarketNote {
+        try await LanguageModelSession(instructions: rules)
+            .respond(to: prompt(title, text), generating: MarketNote.self).content
     }
 
     static func brief(title: String, text: String) async throws -> BriefNote {

@@ -2,12 +2,13 @@ import Foundation
 import SwiftUI
 
 enum Topic: String, CaseIterable, Codable, Identifiable {
-    case tecnologia, mercati, attualita, politica
+    case futuro, mercati, tecnologia, attualita, politica
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .futuro: return "Futuro e innovazione"
         case .tecnologia: return "Tecnologia"
         case .mercati: return "Economia e mercati"
         case .attualita: return "Attualità"
@@ -17,8 +18,9 @@ enum Topic: String, CaseIterable, Codable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .tecnologia: return "AI, robotica, sviluppo, sicurezza, cloud"
-        case .mercati: return "Banche centrali e decisioni delle aziende"
+        case .futuro: return "Tecnologie emergenti, benefici e impatti"
+        case .tecnologia: return "Per chi ci lavora: AI, robotica, sviluppo, sicurezza, cloud"
+        case .mercati: return "Previsioni, tassi, lavoro e famiglie"
         case .attualita: return "Dati sull'Italia e storie dal mondo"
         case .politica: return "Atti e comunicati delle istituzioni UE"
         }
@@ -26,6 +28,7 @@ enum Topic: String, CaseIterable, Codable, Identifiable {
 
     var icon: String {
         switch self {
+        case .futuro: return "lightbulb.fill"
         case .tecnologia: return "cpu"
         case .mercati: return "chart.line.uptrend.xyaxis"
         case .attualita: return "globe.europe.africa"
@@ -35,6 +38,7 @@ enum Topic: String, CaseIterable, Codable, Identifiable {
 
     var color: Color {
         switch self {
+        case .futuro: return Theme.dynamic(light: 0x7D4AA8, dark: 0x9E6BCB)
         case .tecnologia: return Theme.dynamic(light: 0xD3201A, dark: 0xF0392F)
         case .mercati: return Theme.dynamic(light: 0x1E7F6D, dark: 0x2FA08B)
         case .attualita: return Theme.dynamic(light: 0xDF8412, dark: 0xF09A2C)
@@ -70,14 +74,32 @@ enum SourceKind: String, Codable {
     }
 }
 
-/// Le aree che interessano a chi lavora nell'informatica.
-enum TechArea: String, CaseIterable, Identifiable {
+/// Le aree dentro un tema, riconosciute dalle parole del titolo.
+enum Area: String, CaseIterable, Identifiable {
+    case energia, salute, societa
+    case previsioni, tassi, lavoro
     case ai, robotica, sviluppo, sicurezza, cloud
 
     var id: String { rawValue }
 
+    static func of(_ topic: Topic?) -> [Area] { allCases.filter { $0.topic == topic } }
+
+    var topic: Topic {
+        switch self {
+        case .energia, .salute, .societa: return .futuro
+        case .previsioni, .tassi, .lavoro: return .mercati
+        case .ai, .robotica, .sviluppo, .sicurezza, .cloud: return .tecnologia
+        }
+    }
+
     var title: String {
         switch self {
+        case .energia: return "Energia e clima"
+        case .salute: return "Salute"
+        case .societa: return "Vita e società"
+        case .previsioni: return "Previsioni"
+        case .tassi: return "Tassi e prezzi"
+        case .lavoro: return "Lavoro e famiglie"
         case .ai: return "AI"
         case .robotica: return "Robotica"
         case .sviluppo: return "Sviluppo"
@@ -88,6 +110,12 @@ enum TechArea: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .energia: return "leaf.fill"
+        case .salute: return "heart.fill"
+        case .societa: return "person.3.fill"
+        case .previsioni: return "chart.line.uptrend.xyaxis"
+        case .tassi: return "percent"
+        case .lavoro: return "briefcase.fill"
         case .ai: return "brain.head.profile"
         case .robotica: return "gearshape.2.fill"
         case .sviluppo: return "chevron.left.forwardslash.chevron.right"
@@ -98,17 +126,23 @@ enum TechArea: String, CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
-        case .ai: return Theme.dynamic(light: 0xD3201A, dark: 0xF0392F)
-        case .robotica: return Theme.dynamic(light: 0xDF8412, dark: 0xF09A2C)
-        case .sviluppo: return Theme.dynamic(light: 0x3558B8, dark: 0x5B7FE0)
-        case .sicurezza: return Theme.dynamic(light: 0x1E7F6D, dark: 0x2FA08B)
-        case .cloud: return Theme.dynamic(light: 0x7D4AA8, dark: 0x9E6BCB)
+        case .ai, .salute: return Theme.dynamic(light: 0xD3201A, dark: 0xF0392F)
+        case .robotica, .lavoro: return Theme.dynamic(light: 0xDF8412, dark: 0xF09A2C)
+        case .sviluppo, .tassi: return Theme.dynamic(light: 0x3558B8, dark: 0x5B7FE0)
+        case .sicurezza, .energia, .previsioni: return Theme.dynamic(light: 0x1E7F6D, dark: 0x2FA08B)
+        case .cloud, .societa: return Theme.dynamic(light: 0x7D4AA8, dark: 0x9E6BCB)
         }
     }
 
     /// Parole cercate nel titolo originale: una notizia può stare in più aree.
     private var pattern: String {
         switch self {
+        case .energia: return "\\b(energ\\w*|climat\\w*|batter\\w*|solar\\w*|nuclear\\w*|emission\\w*|carbon\\w*|fuels?|eolic\\w*|rinnovabil\\w*|ambient\\w*|environment\\w*)\\b"
+        case .salute: return "\\b(health\\w*|medic\\w*|disease\\w*|drugs?|cancer|genes?|genom\\w*|brain|salute|sanit\\w*|malatti\\w*|cur[ae]|farmac\\w*|vaccin\\w*|tumor\\w*|riabilitazione)\\b"
+        case .societa: return "\\b(work\\w*|jobs?|school\\w*|education|societ\\w*|children|privacy|lavor\\w*|scuol\\w*|giovani|diritt\\w*|people|generazion\\w*|relazion\\w*|minori|cittadin\\w*)\\b"
+        case .previsioni: return "\\b(forecast\\w*|outlook|projection\\w*|prospects?|expect\\w*|predict\\w*|scenarios?|prevision\\w*|prospettiv\\w*|proiezion\\w*|scenari\\w*|andament\\w*|tendenz\\w*|futur\\w*|preparing for|20(2[7-9]|3\\d|40|50))\\b"
+        case .tassi: return "\\b(monetary|interest rates?|inflation\\w*|prices?|tass[oi]|inflazion\\w*|prezzi|euro)\\b"
+        case .lavoro: return "\\b(wages?|labou?r|employment|households?|consumers?|salar\\w*|occupa\\w*|lavor\\w*|famigli\\w*|pension\\w*|povert\\w*|contratt\\w*)\\b"
         case .ai: return "\\b(ai|a\\.i\\.|llms?|gpt|machine learning|artificial intelligence|neural|agents?|agentic|copilot|deep learning)\\b"
         case .robotica: return "\\b(robot\\w*|humanoids?|drones?|autonomous vehicles?)\\b"
         case .sviluppo: return "\\b(developers?|programming|software|code|coding|open source|api|sdk|python|java|javascript|typescript|rust|swift|xcode|kotlin|devops|git)\\b"
@@ -129,7 +163,11 @@ struct Source: Identifiable, Hashable {
     let topic: Topic
     let kind: SourceKind
     let language: String
-    var area: TechArea? = nil
+    var area: Area? = nil
+    /// Scritta per tutti: ha la precedenza nell'elenco.
+    var forEveryone = false
+    /// Se indicato, tiene solo gli articoli di questa sezione del sito.
+    var section: String? = nil
 }
 
 struct NewsItem: Identifiable, Codable, Hashable {
@@ -144,10 +182,12 @@ struct NewsItem: Identifiable, Codable, Hashable {
     var source: Source? { Catalog.source(sourceID) }
 
     /// L'area principale: per le fonti che parlano di tutto decide il titolo.
-    var mainArea: TechArea? {
-        guard let source, source.topic == .tecnologia else { return nil }
-        guard ["infoq", "github", "cloudflare", "nvidia"].contains(source.id) else { return source.area }
-        let order: [TechArea] = [.sicurezza, .robotica, .ai, .cloud, .sviluppo]
+    var mainArea: Area? {
+        guard let source else { return nil }
+        let mixed = source.area == nil || ["infoq", "github", "cloudflare", "nvidia"].contains(source.id)
+        guard mixed else { return source.area }
+        let order: [Area] = source.topic == .tecnologia
+            ? [.sicurezza, .robotica, .ai, .cloud, .sviluppo] : Area.of(source.topic)
         return order.first { $0.matches(title) } ?? source.area
     }
 
@@ -155,7 +195,7 @@ struct NewsItem: Identifiable, Codable, Hashable {
     var symbol: String { mainArea?.icon ?? source?.topic.icon ?? "newspaper" }
     var tint: Color { mainArea?.color ?? source?.topic.color ?? Theme.red }
 
-    func belongs(to area: TechArea) -> Bool {
+    func belongs(to area: Area) -> Bool {
         source?.area == area || area.matches(title)
     }
 }

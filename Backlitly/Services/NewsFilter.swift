@@ -13,6 +13,8 @@ enum NewsFilter {
         "\\b(seeking|seeks|request for) (public )?comments?\\b",
         "\\b(concorso|bando|gara d'appalto|avviso pubblico|seminario|convegno|save-the-date|iscrizioni aperte)\\b",
         "^(ep today|video friday|spotlight:|presentation:|podcast:|agenda|daily news|weekly (meetings|agenda|schedule))",
+        "\\b(we're hiring|cashback|saveback|euro al mese|bonus da \\d+ euro|codice sconto)\\b",
+        "^(il punto$|the download|top of the charts|our (most popular|top))|top (five|ten) posts",
         "\\b(conference (&|and) expo|career week|awareness month)\\b"
     ].joined(separator: "|")
 

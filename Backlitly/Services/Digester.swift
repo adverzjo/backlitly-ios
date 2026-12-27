@@ -17,7 +17,7 @@ struct Digest {
 
 /// Prepara la sintesi: con l'AI del telefono se c'è, altrimenti con un breve estratto tradotto.
 enum Digester {
-    static func news(_ item: NewsItem) async -> Digest {
+    static func news(_ item: NewsItem, inDepth: Bool) async -> Digest {
         var text = item.excerpt
         if text.count < 1500, let page = try? await ArticleReader.text(at: item.link), page.count > text.count {
             text = page
@@ -26,11 +26,25 @@ enum Digester {
         guard text.count > 80 else { return empty("La fonte non pubblica un testo leggibile dall'app: apri l'articolo completo.") }
 
         if Explainer.isAvailable {
-            if item.source?.topic == .tecnologia {
+            let topic = item.source?.topic
+            if topic == .mercati {
+                if let n = try? await Explainer.market(title: item.title, text: text) {
+                    return ai([NoteLine(title: "", text: n.summary), NoteLine(title: "Cosa si prevede", text: n.forecast),
+                               NoteLine(title: "Cosa può cambiare per famiglie e imprese", text: n.impact),
+                               NoteLine(title: "Cosa resta incerto", text: n.uncertainty)],
+                              extra: " Le previsioni sono della fonte, non dell'app, e non sono consigli di investimento.")
+                }
+            } else if inDepth {
                 if let n = try? await Explainer.tech(title: item.title, text: text) {
                     return ai([NoteLine(title: "", text: n.summary), NoteLine(title: "A cosa serve", text: n.use),
                                NoteLine(title: "Chi la usa", text: n.who),
                                NoteLine(title: "Per chi lavora nell'informatica", text: n.professional)])
+                }
+            } else if topic == .futuro || topic == .tecnologia {
+                if let n = try? await Explainer.everyday(title: item.title, text: text) {
+                    return ai([NoteLine(title: "", text: n.summary), NoteLine(title: "Che benefici porta", text: n.benefits),
+                               NoteLine(title: "Cosa può cambiare", text: n.impact),
+                               NoteLine(title: "Limiti e rischi", text: n.limits)])
                 }
             } else if let n = try? await Explainer.brief(title: item.title, text: text) {
                 return ai([NoteLine(title: "", text: n.summary)])
@@ -63,10 +77,10 @@ enum Digester {
         return rest.count > 200 ? rest : text
     }
 
-    private static func ai(_ lines: [NoteLine]) -> Digest {
+    private static func ai(_ lines: [NoteLine], extra: String = "") -> Digest {
         let useful = lines.filter { !$0.text.lowercased().hasPrefix("non indicato") }
         return Digest(lines: useful, origin: .ai,
-                      note: "Scritta dall'AI sul tuo iPhone a partire dalla fonte: può sbagliare, controlla l'originale.")
+                      note: "Scritta dall'AI sul tuo iPhone a partire dalla fonte: può sbagliare, controlla l'originale.\(extra)")
     }
 
     private static func empty(_ reason: String) -> Digest { Digest(lines: [], origin: .none, note: reason) }

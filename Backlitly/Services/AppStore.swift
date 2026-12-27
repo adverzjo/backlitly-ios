@@ -51,6 +51,8 @@ final class AppStore {
         hasOnboarded = d.bool(forKey: "onboarded")
         if let saved = d.stringArray(forKey: "topics") {
             topics = Set(saved.compactMap(Topic.init(rawValue:)))
+            // Chi aveva già l'app trova attivo anche il nuovo tema.
+            if !d.bool(forKey: "temaFuturo") { topics.insert(.futuro) }
         } else {
             topics = Set(Topic.allCases)
         }
@@ -59,6 +61,7 @@ final class AppStore {
         } else {
             followed = Catalog.defaultFollowed
         }
+        d.set(true, forKey: "temaFuturo")
         email = d.string(forKey: "email") ?? ""
         if let data = try? Data(contentsOf: Self.cacheURL),
            let cache = try? JSONDecoder().decode(Cache.self, from: data) {
