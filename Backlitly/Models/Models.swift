@@ -3,6 +3,10 @@ import SwiftUI
 
 enum Topic: String, CaseIterable, Codable, Identifiable {
     case futuro, scienza, psicologia, mercati, tecnologia, attualita, politica
+    case citta
+
+    /// I temi tra cui scegliere: la città ha una sua sezione.
+    static let choices: [Topic] = allCases.filter { $0 != .citta }
 
     var id: String { rawValue }
 
@@ -14,7 +18,8 @@ enum Topic: String, CaseIterable, Codable, Identifiable {
         case .tecnologia: return "Tecnologia"
         case .mercati: return "Economia e mercati"
         case .attualita: return "Attualità"
-        case .politica: return "Politica"
+        case .politica: return "Leggi e direttive"
+        case .citta: return "La tua città"
         }
     }
 
@@ -26,7 +31,8 @@ enum Topic: String, CaseIterable, Codable, Identifiable {
         case .tecnologia: return "Per chi ci lavora: AI, robotica, sviluppo, sicurezza, cloud"
         case .mercati: return "Previsioni, tassi, lavoro e famiglie"
         case .attualita: return "Dati sull'Italia e storie dal mondo"
-        case .politica: return "Atti e comunicati delle istituzioni UE"
+        case .politica: return "Unione europea, Stati Uniti e Cina a confronto"
+        case .citta: return "Notizie dalle testate locali"
         }
     }
 
@@ -39,6 +45,7 @@ enum Topic: String, CaseIterable, Codable, Identifiable {
         case .mercati: return "chart.line.uptrend.xyaxis"
         case .attualita: return "globe.europe.africa"
         case .politica: return "building.columns.fill"
+        case .citta: return "mappin.and.ellipse"
         }
     }
 
@@ -51,6 +58,7 @@ enum Topic: String, CaseIterable, Codable, Identifiable {
         case .mercati: return Theme.dynamic(light: 0x1E7F6D, dark: 0x2FA08B)
         case .attualita: return Theme.dynamic(light: 0xDF8412, dark: 0xF09A2C)
         case .politica: return Theme.dynamic(light: 0x3558B8, dark: 0x5B7FE0)
+        case .citta: return Theme.dynamic(light: 0xD3201A, dark: 0xF0392F)
         }
     }
 }
@@ -89,6 +97,7 @@ enum Area: String, CaseIterable, Identifiable {
     case mente, relazioni, crescita
     case previsioni, tassi, lavoro
     case ai, robotica, sviluppo, sicurezza, cloud
+    case ue, usa, cina
 
     var id: String { rawValue }
 
@@ -101,6 +110,7 @@ enum Area: String, CaseIterable, Identifiable {
         case .mente, .relazioni, .crescita: return .psicologia
         case .previsioni, .tassi, .lavoro: return .mercati
         case .ai, .robotica, .sviluppo, .sicurezza, .cloud: return .tecnologia
+        case .ue, .usa, .cina: return .politica
         }
     }
 
@@ -124,6 +134,9 @@ enum Area: String, CaseIterable, Identifiable {
         case .sviluppo: return "Sviluppo"
         case .sicurezza: return "Sicurezza"
         case .cloud: return "Cloud e chip"
+        case .ue: return "Unione europea"
+        case .usa: return "Stati Uniti"
+        case .cina: return "Cina"
         }
     }
 
@@ -147,6 +160,9 @@ enum Area: String, CaseIterable, Identifiable {
         case .sviluppo: return "chevron.left.forwardslash.chevron.right"
         case .sicurezza: return "lock.shield.fill"
         case .cloud: return "cpu.fill"
+        case .ue: return "building.columns.fill"
+        case .usa: return "star.fill"
+        case .cina: return "globe.asia.australia.fill"
         }
     }
 
@@ -154,9 +170,9 @@ enum Area: String, CaseIterable, Identifiable {
         switch self {
         case .ricerca, .natura: return Theme.dynamic(light: 0x14809A, dark: 0x2BA3C0)
         case .mente, .relazioni: return Theme.dynamic(light: 0xC2477F, dark: 0xDC6A9D)
-        case .ai, .salute, .terapie: return Theme.dynamic(light: 0xD3201A, dark: 0xF0392F)
-        case .robotica, .lavoro, .crescita: return Theme.dynamic(light: 0xDF8412, dark: 0xF09A2C)
-        case .sviluppo, .tassi, .invenzioni: return Theme.dynamic(light: 0x3558B8, dark: 0x5B7FE0)
+        case .ai, .salute, .terapie, .usa: return Theme.dynamic(light: 0xD3201A, dark: 0xF0392F)
+        case .robotica, .lavoro, .crescita, .cina: return Theme.dynamic(light: 0xDF8412, dark: 0xF09A2C)
+        case .sviluppo, .tassi, .invenzioni, .ue: return Theme.dynamic(light: 0x3558B8, dark: 0x5B7FE0)
         case .sicurezza, .energia, .previsioni: return Theme.dynamic(light: 0x1E7F6D, dark: 0x2FA08B)
         case .cloud, .societa: return Theme.dynamic(light: 0x7D4AA8, dark: 0x9E6BCB)
         }
@@ -175,6 +191,8 @@ enum Area: String, CaseIterable, Identifiable {
         case .mente: return "\\b(anxi\\w*|ansia|stress\\w*|depress\\w*|emotion\\w*|emozion\\w*|mental\\w*|brain|cervello|memory|memoria|sleep|sonno|trauma\\w*|mind\\w*|mente|adhd|paur\\w*|fears?|affective|disorder|disturb\\w*)\\b"
         case .relazioni: return "\\b(relationships?|relazion\\w*|famil\\w*|famigli\\w*|coppi\\w*|partners?|friend\\w*|amic\\w*|parent\\w*|genitor\\w*|child\\w*|bambin\\w*|loved?|amore|lonel\\w*|solitudine|conflict)\\b"
         case .crescita: return "\\b(happi\\w*|felic\\w*|resilien\\w*|habits?|abitudin\\w*|motivat\\w*|motivazion\\w*|goals?|obiettiv\\w*|gratitude|gratitudine|meaning\\w*|self\\S*|autostima|purpose|learn\\w*|pause|play|creativ\\w*|consapevol\\w*|benessere|well-?being)\\b"
+        // Per le norme conta la fonte, non le parole.
+        case .ue, .usa, .cina: return "(?!)"
         case .previsioni: return "\\b(forecast\\w*|outlook|projection\\w*|prospects?|expect\\w*|predict\\w*|scenarios?|prevision\\w*|prospettiv\\w*|proiezion\\w*|scenari\\w*|andament\\w*|tendenz\\w*|futur\\w*|preparing for|20(2[7-9]|3\\d|40|50))\\b"
         case .tassi: return "\\b(monetary|interest rates?|inflation\\w*|prices?|tass[oi]|inflazion\\w*|prezzi|euro)\\b"
         case .lavoro: return "\\b(wages?|labou?r|employment|households?|consumers?|salar\\w*|occupa\\w*|lavor\\w*|famigli\\w*|pension\\w*|povert\\w*|contratt\\w*)\\b"
@@ -233,97 +251,4 @@ struct NewsItem: Identifiable, Codable, Hashable {
     func belongs(to area: Area) -> Bool {
         source?.area == area || area.matches(title)
     }
-}
-
-struct Company: Identifiable, Hashable {
-    let cik: Int
-    let name: String
-    let ticker: String
-    var id: Int { cik }
-}
-
-/// Un modulo 8-K: il documento con cui un'azienda USA comunica un evento rilevante.
-struct Decision: Identifiable, Codable, Hashable {
-    let accession: String
-    let cik: Int
-    let date: Date
-    let items: [String]
-    let primaryDocument: String
-
-    var id: String { accession }
-    var company: Company? { Catalog.company(cik) }
-
-    var events: [EventType] { items.compactMap { EventType.all[$0] } }
-
-    /// L'evento più significativo dà il titolo alla scheda.
-    var mainEvent: EventType {
-        events.min { $0.priority < $1.priority } ?? EventType.other
-    }
-
-    var folder: String {
-        "https://www.sec.gov/Archives/edgar/data/\(cik)/\(accession.replacingOccurrences(of: "-", with: ""))"
-    }
-
-    var documentURL: URL? {
-        primaryDocument.isEmpty
-            ? URL(string: "\(folder)/\(accession)-index.htm")
-            : URL(string: "\(folder)/\(primaryDocument)")
-    }
-}
-
-struct EventType: Hashable {
-    let title: String
-    let icon: String
-    let meaning: String
-    let priority: Int
-
-    static let other = EventType(
-        title: "Altra comunicazione", icon: "doc.text",
-        meaning: "L'azienda ha comunicato un fatto che considera rilevante: apri il documento per i dettagli.",
-        priority: 90)
-
-    static let all: [String: EventType] = [
-        "1.01": EventType(title: "Nuovo accordo rilevante", icon: "signature",
-                          meaning: "Può cambiare ricavi, costi o alleanze: conta con chi è l'accordo e quanto dura.", priority: 20),
-        "1.02": EventType(title: "Fine di un accordo", icon: "xmark.seal",
-                          meaning: "Può togliere un cliente, un fornitore o una linea di credito importante.", priority: 21),
-        "1.03": EventType(title: "Insolvenza", icon: "exclamationmark.octagon",
-                          meaning: "Coinvolge creditori, dipendenti e azionisti: è uno degli eventi più gravi.", priority: 1),
-        "1.05": EventType(title: "Incidente informatico", icon: "lock.trianglebadge.exclamationmark",
-                          meaning: "L'azienda lo considera abbastanza serio da avvisare il mercato.", priority: 5),
-        "2.01": EventType(title: "Acquisizione o cessione completata", icon: "arrow.triangle.merge",
-                          meaning: "Cambia il perimetro dell'azienda: cosa possiede e in quali mercati lavora.", priority: 4),
-        "2.02": EventType(title: "Risultati economici", icon: "chart.bar.doc.horizontal",
-                          meaning: "Mostra l'andamento del periodo. Spesso contano anche le previsioni.", priority: 10),
-        "2.03": EventType(title: "Nuovo debito", icon: "banknote",
-                          meaning: "L'azienda si impegna a restituire denaro: conta a cosa serve.", priority: 22),
-        "2.04": EventType(title: "Debito da rimborsare prima", icon: "calendar.badge.exclamationmark",
-                          meaning: "Può mettere sotto pressione la liquidità dell'azienda.", priority: 6),
-        "2.05": EventType(title: "Riorganizzazione e tagli", icon: "scissors",
-                          meaning: "Di solito comporta costi subito, in cambio di spese minori in futuro.", priority: 7),
-        "2.06": EventType(title: "Svalutazione", icon: "arrow.down.right.circle",
-                          meaning: "Qualcosa che l'azienda possiede vale meno di quanto era scritto a bilancio.", priority: 8),
-        "3.01": EventType(title: "Quotazione a rischio o trasferita", icon: "building.columns",
-                          meaning: "Riguarda la permanenza del titolo in borsa.", priority: 9),
-        "3.02": EventType(title: "Emissione di azioni", icon: "plus.square.on.square",
-                          meaning: "Nuove azioni possono ridurre la quota di chi ne ha già.", priority: 23),
-        "3.03": EventType(title: "Diritti degli azionisti modificati", icon: "person.2.badge.gearshape",
-                          meaning: "Cambia ciò che spetta a chi possiede azioni.", priority: 24),
-        "4.01": EventType(title: "Cambio del revisore", icon: "checkmark.seal",
-                          meaning: "Cambia chi controlla i conti: conta il motivo.", priority: 25),
-        "4.02": EventType(title: "Bilanci non più affidabili", icon: "exclamationmark.triangle",
-                          meaning: "I conti già pubblicati andranno corretti: è un segnale serio.", priority: 2),
-        "5.01": EventType(title: "Cambio di controllo", icon: "arrow.left.arrow.right",
-                          meaning: "Cambia chi comanda nell'azienda.", priority: 3),
-        "5.02": EventType(title: "Cambio ai vertici", icon: "person.crop.circle.badge.questionmark",
-                          meaning: "Riguarda dirigenti, consiglieri o i loro compensi. Pesa di più se tocca il CEO o il direttore finanziario.", priority: 11),
-        "5.03": EventType(title: "Modifica dello statuto", icon: "doc.badge.gearshape",
-                          meaning: "Cambiano le regole interne della società.", priority: 40),
-        "5.07": EventType(title: "Voto degli azionisti", icon: "checklist",
-                          meaning: "Mostra se gli azionisti sostengono la gestione.", priority: 30),
-        "7.01": EventType(title: "Informazioni agli investitori", icon: "megaphone",
-                          meaning: "Presentazioni o annunci resi pubblici a tutti nello stesso momento.", priority: 50),
-        "8.01": EventType(title: "Altro evento importante", icon: "star.circle",
-                          meaning: "Categoria aperta: qui finiscono spesso dividendi, riacquisti di azioni e cause legali.", priority: 45)
-    ]
 }

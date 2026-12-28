@@ -45,6 +45,12 @@ enum Digester {
                                NoteLine(title: "Cosa resta incerto", text: n.uncertainty)],
                               extra: " Le previsioni sono della fonte, non dell'app, e non sono consigli di investimento.")
                 }
+            } else if topic == .politica {
+                if let n = try? await Explainer.law(title: item.title, text: text) {
+                    return ai([NoteLine(title: "", text: n.summary), NoteLine(title: "A che punto è", text: n.status),
+                               NoteLine(title: "Chi riguarda", text: n.who), NoteLine(title: "Cosa cambia", text: n.change)],
+                              extra: " Non è una consulenza legale.")
+                }
             } else if topic == .scienza {
                 if let n = try? await Explainer.science(title: item.title, text: text) {
                     return ai([NoteLine(title: "", text: n.summary), NoteLine(title: "A che punto è", text: n.stage),
@@ -79,17 +85,18 @@ enum Digester {
         return await extract(text)
     }
 
-    static func decision(_ decision: Decision, company: String, email: String) async -> Digest {
-        guard let text = try? await EdgarService(email: email).text(of: decision) else {
-            return empty("Non riesco a leggere il comunicato: apri il documento ufficiale.")
+    /// Tendenze ricavate solo dai titoli raccolti, un gruppo per ciascun Paese.
+    static func trends(_ news: [NewsItem]) async -> Digest {
+        guard Explainer.isAvailable else { return empty(Explainer.unavailableReason) }
+        let groups = Area.of(.politica).map { area in
+            "\(area.title):\n" + news.filter { $0.mainArea == area }.prefix(14).map { "- \($0.title.prefix(110))" }.joined(separator: "\n")
         }
-        if Explainer.isAvailable, let n = try? await Explainer.decision(company: company, text: text) {
-            return ai([NoteLine(title: "", text: n.what), NoteLine(title: "Chi coinvolge", text: n.who)])
+        guard let n = try? await Explainer.trends(groups.joined(separator: "\n\n")) else {
+            return empty("L'AI non è riuscita a riassumere le tendenze: riprova più tardi.")
         }
-        if Explainer.isAvailable, let summary = try? await Explainer.plain(title: "Comunicato di \(company)", text: text) {
-            return ai([NoteLine(title: "", text: summary)])
-        }
-        return await extract(text)
+        return ai([NoteLine(title: "Unione europea", text: n.ue), NoteLine(title: "Stati Uniti", text: n.usa),
+                   NoteLine(title: "Cina", text: n.cina), NoteLine(title: "A confronto", text: n.comparison)],
+                  extra: " Si basa solo sui titoli raccolti.")
     }
 
     /// Alcune pagine ripetono menu e titolo prima dell'articolo: si parte da dopo il titolo.
@@ -143,7 +150,7 @@ enum Digester {
 enum ArticleReader {
     static func text(at url: URL) async throws -> String {
         var request = URLRequest(url: url, timeoutInterval: 20)
-        request.setValue("Backlitly/0.2 (app iOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Backlitly/0.7 (app iOS)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200,
               http.mimeType?.contains("html") == true, data.count < 3_000_000 else { throw FetchError.empty }

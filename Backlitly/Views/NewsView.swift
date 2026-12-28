@@ -4,12 +4,14 @@ struct NewsView: View {
     @Environment(AppStore.self) private var store
     @State private var topic: Topic?
     @State private var area: Area?
+    @State private var theme: LawTheme?
     @State private var query = ""
     @State private var path: [NewsItem] = []
 
     private var items: [NewsItem] {
         var base = store.news(for: topic)
         if let area, area.topic == topic { base = base.filter { $0.belongs(to: area) } }
+        if topic == .politica, let theme { base = base.filter(theme.matches) }
         guard !query.isEmpty else { return base }
         return base.filter {
             $0.title.localizedCaseInsensitiveContains(query)
@@ -30,12 +32,15 @@ struct NewsView: View {
         var used = Set<String>()
         let candidates = items.filter { $0.source?.forEveryone == true && used.insert($0.sourceID).inserted }
         let order: [Topic] = [.futuro, .scienza, .mercati, .psicologia, .attualita]
+        // Se c'è una città, la seconda scheda arriva da lì.
+        let local = store.city.flatMap { city in store.localNews.first(where: city.isMentioned) }
         var result: [NewsItem] = []
         for t in order {
             if let next = candidates.first(where: { c in
                 c.source?.topic == t && !result.contains { $0.id == c.id }
             }) { result.append(next) }
         }
+        if let local { result.insert(local, at: min(1, result.count)) }
         return result
     }
 
@@ -68,6 +73,9 @@ struct NewsView: View {
                     .padding(.horizontal, 16)
                 LazyVStack(alignment: .leading, spacing: 12) {
                     if store.translationFailed { translationHint }
+                    if topic == .politica, query.isEmpty {
+                        LawTrendsCard(news: store.news(for: .politica), theme: $theme)
+                    }
                     if !top.isEmpty {
                         SectionTitle(text: "In evidenza")
                         ForEach(top) { card($0, isLead: $0.id == leadID) }
@@ -85,6 +93,7 @@ struct NewsView: View {
                 .padding(.bottom, 24)
                 // Cambiando tema o area l'elenco riparte da capo.
                 .id("\(topic?.rawValue ?? "")-\(area?.rawValue ?? "")")
+                .onChange(of: topic) { theme = nil }
             }
             .background(Theme.paper)
             .overlay {
@@ -111,7 +120,7 @@ struct NewsView: View {
             // Solo per le anteprime automatiche: apre la prima notizia di tecnologia.
             .onChange(of: store.lastUpdate) {
                 if UserDefaults.standard.bool(forKey: "apriPrima"), path.isEmpty,
-                   let first = store.news(for: .scienza).first { path = [first] }
+                   let first = store.news(for: .politica).first { path = [first] }
                 if let name = UserDefaults.standard.string(forKey: "tema") { topic = Topic(rawValue: name) }
             }
             #endif
@@ -166,11 +175,13 @@ struct NewsCard: View {
     var body: some View {
         let title = store.title(of: item)
         let source = item.source?.name ?? ""
+        // Per le notizie locali il nome della città dice più dell'argomento.
+        let label = item.source?.topic == .citta ? store.city?.name ?? item.label : item.label
         if isLead {
-            LeadCard(label: item.label, title: title, source: source, date: item.date,
+            LeadCard(label: label, title: title, source: source, date: item.date,
                      symbol: item.symbol, tint: item.tint)
         } else {
-            StoryCard(label: item.label, title: title, source: source, date: item.date,
+            StoryCard(label: label, title: title, source: source, date: item.date,
                       symbol: item.symbol, tint: item.tint)
         }
     }

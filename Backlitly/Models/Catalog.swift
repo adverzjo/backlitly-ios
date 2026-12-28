@@ -70,49 +70,37 @@ enum Catalog {
                topic: .attualita, kind: .giornalismo, language: "IT", forEveryone: true),
         Source(id: "conversation", name: "The Conversation", feed: "https://theconversation.com/europe/articles.atom",
                topic: .attualita, kind: .giornalismo, language: "EN", forEveryone: true),
+        Source(id: "consiglio-ue", name: "Consiglio dell'UE", feed: "https://www.consilium.europa.eu/en/rss/pressreleases.ashx",
+               topic: .politica, kind: .istituzione, language: "EN", area: .ue),
+        Source(id: "ue-digitale", name: "Commissione UE · Digitale", feed: "https://digital-strategy.ec.europa.eu/en/rss.xml",
+               topic: .politica, kind: .istituzione, language: "EN", area: .ue),
+        Source(id: "casabianca", name: "Casa Bianca · Atti presidenziali", feed: "https://www.whitehouse.gov/presidential-actions/feed/",
+               topic: .politica, kind: .istituzione, language: "EN", area: .usa),
+        Source(id: "federalregister", name: "Federal Register · Norme principali", feed: "https://www.federalregister.gov/api/v1/documents.rss?conditions%5Btype%5D%5B%5D=RULE&conditions%5Bsignificant%5D=1",
+               topic: .politica, kind: .istituzione, language: "EN", area: .usa),
+        Source(id: "ftc", name: "FTC · Concorrenza e consumatori", feed: "https://www.ftc.gov/feeds/press-release.xml",
+               topic: .politica, kind: .istituzione, language: "EN", area: .usa),
+        Source(id: "chinalaw", name: "China Law Translate", feed: "https://www.chinalawtranslate.com/en/feed/",
+               topic: .politica, kind: .giornalismo, language: "EN", area: .cina),
+        Source(id: "npcobserver", name: "NPC Observer · Parlamento cinese", feed: "https://npcobserver.com/feed/",
+               topic: .politica, kind: .giornalismo, language: "EN", area: .cina),
+        Source(id: "geopolitechs", name: "Geopolitechs · Norme tech in Cina", feed: "https://www.geopolitechs.org/feed",
+               topic: .politica, kind: .giornalismo, language: "EN", area: .cina),
+        Source(id: "diplomat", name: "The Diplomat · Cina", feed: "https://thediplomat.com/category/china-power/feed/",
+               topic: .politica, kind: .giornalismo, language: "EN", area: .cina),
         Source(id: "commissione", name: "Commissione europea",
                feed: "https://ec.europa.eu/commission/presscorner/api/rss?language=it",
-               topic: .politica, kind: .istituzione, language: "IT/EN"),
+               topic: .politica, kind: .istituzione, language: "IT/EN", area: .ue),
         Source(id: "parlamento", name: "Parlamento europeo",
                feed: "https://www.europarl.europa.eu/rss/doc/press-releases/it.xml",
-               topic: .politica, kind: .istituzione, language: "IT/EN")
+               topic: .politica, kind: .istituzione, language: "IT/EN", area: .ue)
     ]
 
-    static let companies: [Company] = [
-        Company(cik: 320193, name: "Apple", ticker: "AAPL"),
-        Company(cik: 789019, name: "Microsoft", ticker: "MSFT"),
-        Company(cik: 1045810, name: "NVIDIA", ticker: "NVDA"),
-        Company(cik: 1652044, name: "Alphabet (Google)", ticker: "GOOGL"),
-        Company(cik: 1018724, name: "Amazon", ticker: "AMZN"),
-        Company(cik: 1326801, name: "Meta", ticker: "META"),
-        Company(cik: 1318605, name: "Tesla", ticker: "TSLA"),
-        Company(cik: 1730168, name: "Broadcom", ticker: "AVGO"),
-        Company(cik: 2488, name: "AMD", ticker: "AMD"),
-        Company(cik: 50863, name: "Intel", ticker: "INTC"),
-        Company(cik: 804328, name: "Qualcomm", ticker: "QCOM"),
-        Company(cik: 1341439, name: "Oracle", ticker: "ORCL"),
-        Company(cik: 1108524, name: "Salesforce", ticker: "CRM"),
-        Company(cik: 796343, name: "Adobe", ticker: "ADBE"),
-        Company(cik: 51143, name: "IBM", ticker: "IBM"),
-        Company(cik: 858877, name: "Cisco", ticker: "CSCO"),
-        Company(cik: 1065280, name: "Netflix", ticker: "NFLX"),
-        Company(cik: 1744489, name: "Disney", ticker: "DIS"),
-        Company(cik: 19617, name: "JPMorgan Chase", ticker: "JPM"),
-        Company(cik: 70858, name: "Bank of America", ticker: "BAC"),
-        Company(cik: 886982, name: "Goldman Sachs", ticker: "GS"),
-        Company(cik: 1067983, name: "Berkshire Hathaway", ticker: "BRK.B"),
-        Company(cik: 1403161, name: "Visa", ticker: "V"),
-        Company(cik: 1141391, name: "Mastercard", ticker: "MA"),
-        Company(cik: 104169, name: "Walmart", ticker: "WMT"),
-        Company(cik: 21344, name: "Coca-Cola", ticker: "KO"),
-        Company(cik: 34088, name: "ExxonMobil", ticker: "XOM"),
-        Company(cik: 200406, name: "Johnson & Johnson", ticker: "JNJ"),
-        Company(cik: 78003, name: "Pfizer", ticker: "PFE"),
-        Company(cik: 12927, name: "Boeing", ticker: "BA")
-    ]
+    /// Testate aggiunte dall'utente: si aggiornano prima di scaricare le notizie.
+    static var custom: [Source] = []
 
-    static let defaultFollowed: Set<Int> = [320193, 789019, 1045810, 1652044, 1018724, 1326801, 1318605]
+    private static let known: [String: Source] =
+        Dictionary((sources + Places.allSources).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
 
-    static func source(_ id: String) -> Source? { sources.first { $0.id == id } }
-    static func company(_ cik: Int) -> Company? { companies.first { $0.cik == cik } }
+    static func source(_ id: String) -> Source? { known[id] ?? custom.first { $0.id == id } }
 }

@@ -46,7 +46,7 @@ final class FeedParser: NSObject, XMLParserDelegate {
         case "link": if link.isEmpty { link = value }
         // La data di pubblicazione vale più di quella di aggiornamento.
         case "pubDate", "published", "dc:date": if !value.isEmpty { date = value }
-        case "updated": if date.isEmpty { date = value }
+        case "updated", "a10:updated": if date.isEmpty { date = value }
         case "description", "summary", "content", "content:encoded": if value.count > excerpt.count { excerpt = value }
         case "item", "entry":
             inside = false
@@ -62,7 +62,7 @@ final class FeedParser: NSObject, XMLParserDelegate {
         guard !cleanTitle.isEmpty,
               let url = Self.absolute(link, source: source), url.scheme == "https" || url.scheme == "http",
               let when = TextTools.date(date),
-              NewsFilter.keeps(title: cleanTitle, link: url, date: when), Language.isReadable(cleanTitle),
+              NewsFilter.keeps(title: cleanTitle, link: url, date: when, topic: source?.topic), Language.isReadable(cleanTitle),
               !(source?.language == "IT" && Language.isSurelyEnglish(cleanTitle)),
               source?.section.map({ url.path.contains($0) }) ?? true else { return }
         items.append(NewsItem(id: link, title: cleanTitle, link: url, date: when, sourceID: sourceID,

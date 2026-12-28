@@ -3,17 +3,17 @@ import Translation
 
 struct RootView: View {
     @Environment(AppStore.self) private var store
+    @State private var tab = UserDefaults.standard.string(forKey: "scheda") ?? "notizie"
     @State private var translation: TranslationSession.Configuration?
 
     var body: some View {
         if store.hasOnboarded {
-            TabView {
-                Tab("Notizie", systemImage: "newspaper") { NewsView() }
-                Tab("Decisioni", systemImage: "building.2") { DecisionsView() }
-                Tab("Aziende", systemImage: "star") { CompaniesView() }
-                Tab("Impostazioni", systemImage: "gearshape") { SettingsView() }
+            TabView(selection: $tab) {
+                Tab("Notizie", systemImage: "newspaper", value: "notizie") { NewsView() }
+                Tab("Città", systemImage: "mappin.and.ellipse", value: "citta") { CityView() }
+                Tab("Impostazioni", systemImage: "gearshape", value: "impostazioni") { SettingsView() }
             }
-            .task { await store.refreshAll() }
+            .task { await store.refreshNews() }
             .onChange(of: store.translationRequest) { requestTranslation() }
             .translationTask(translation) { session in
                 await store.translateTitles(with: session)
@@ -38,7 +38,7 @@ struct TopicPicker: View {
     @Environment(AppStore.self) private var store
 
     var body: some View {
-        ForEach(Topic.allCases) { topic in
+        ForEach(Topic.choices) { topic in
             let on = store.topics.contains(topic)
             Button {
                 if on { store.topics.remove(topic) } else { store.topics.insert(topic) }

@@ -62,11 +62,27 @@ struct MindNote {
 }
 
 @Generable
-struct DecisionNote {
-    @Guide(description: "Cosa è successo, in tre o quattro frasi in italiano, con le cifre presenti nel testo")
-    var what: String
-    @Guide(description: "Persone, aziende o gruppi coinvolti, in italiano")
+struct LawNote {
+    @Guide(description: "Cosa stabilisce o propone, in tre o quattro frasi in italiano, spiegate a chi non è un giurista")
+    var summary: String
+    @Guide(description: "A che punto è, in italiano: proposta, consultazione, approvata o in vigore, con le date presenti nel testo. Se il testo non lo dice, scrivi: Non indicato")
+    var status: String
+    @Guide(description: "Chi riguarda: cittadini, imprese o settori citati nel testo, in italiano. Se il testo non lo dice, scrivi: Non indicato")
     var who: String
+    @Guide(description: "Cosa cambia in pratica secondo il testo, in italiano. Se il testo non ne parla, scrivi: Non indicato")
+    var change: String
+}
+
+@Generable
+struct LawTrends {
+    @Guide(description: "Su cosa si concentra l'Unione europea secondo i titoli, in due frasi in italiano")
+    var ue: String
+    @Guide(description: "Su cosa si concentrano gli Stati Uniti secondo i titoli, in due frasi in italiano")
+    var usa: String
+    @Guide(description: "Su cosa si concentra la Cina secondo i titoli, in due frasi in italiano")
+    var cina: String
+    @Guide(description: "Un tema che i titoli hanno in comune e una differenza, in due frasi in italiano. Se non emergono, scrivi: Non indicato")
+    var comparison: String
 }
 
 @Generable
@@ -137,9 +153,14 @@ enum Explainer {
             .respond(to: prompt(title, text), generating: BriefNote.self).content
     }
 
-    static func decision(company: String, text: String) async throws -> DecisionNote {
+    static func law(title: String, text: String) async throws -> LawNote {
         try await LanguageModelSession(instructions: rules)
-            .respond(to: prompt("Comunicato di \(company)", text), generating: DecisionNote.self).content
+            .respond(to: prompt(title, text), generating: LawNote.self).content
+    }
+
+    static func trends(_ titles: String) async throws -> LawTrends {
+        try await LanguageModelSession(instructions: rules + " Descrivi in modo neutrale, senza giudicare i governi.")
+            .respond(to: titles, generating: LawTrends.self).content
     }
 
     /// Secondo tentativo, più semplice: solo testo e un brano più corto.

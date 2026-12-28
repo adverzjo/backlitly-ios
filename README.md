@@ -1,10 +1,11 @@
 # Backlitly
 
-App iPhone (iOS 26, SwiftUI) che raccoglie notizie da fonti attendibili per temi e le decisioni
-comunicate dalle grandi aziende USA alla SEC. Nessuna API a pagamento, nessun server, nessuna chiave.
+App iPhone (iOS 26, SwiftUI) che raccoglie notizie da fonti attendibili per temi,
+notizie locali e norme di UE, Stati Uniti e Cina. Nessuna API a pagamento, nessun server, nessuna chiave.
 
 - **Notizie:** feed RSS/Atom elencati in `Backlitly/Models/Catalog.swift`.
-- **Decisioni:** moduli 8-K da SEC EDGAR. La SEC chiede un'email di contatto: si inserisce nell'app.
+- **Città:** testate locali per provincia in `Backlitly/Resources/testate.txt`; comuni da dati Istat (CC BY 3.0 IT).
+- **Leggi e direttive:** fonti UE, USA e Cina con confronto degli argomenti.
 - **Traduzione:** framework Translation di Apple, sul telefono.
 - **Sintesi:** modello AI di Apple sul telefono; senza Apple Intelligence, breve estratto tradotto.
 

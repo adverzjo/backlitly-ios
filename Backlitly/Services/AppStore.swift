@@ -34,28 +34,26 @@ enum Language {
 @Observable
 final class AppStore {
     var news: [NewsItem] = []
-    var decisions: [Decision] = []
     var failedNames: [String] = []
     var isLoading = false
-    var isLoadingDecisions = false
     var lastUpdate: Date?
     /// Titoli tradotti sul telefono, per identificativo della notizia.
     var italianTitles: [String: String] = [:]
     var translationFailed = false
     var translationRequest = 0
+    @ObservationIgnored private var needsAnother = false
     @ObservationIgnored var digests: [String: Digest] = [:]
 
     var hasOnboarded: Bool = false { didSet { defaults.set(hasOnboarded, forKey: "onboarded") } }
     var topics: Set<Topic> = [] { didSet { defaults.set(topics.map(\.rawValue), forKey: "topics") } }
-    var followed: Set<Int> = [] { didSet { defaults.set(Array(followed), forKey: "followed") } }
-    /// Resta sul telefono e viene inviata solo alla SEC, che la richiede.
-    var email: String = "" { didSet { defaults.set(email, forKey: "email") } }
+    var city: City? { didSet { store(city, key: "citta") } }
+    var papers: [CustomPaper] = [] { didSet { store(papers, key: "testate"); Catalog.custom = papers.map(\.source) } }
+    var lawTrends: Digest?
 
     @ObservationIgnored private let defaults = UserDefaults.standard
 
     private struct Cache: Codable {
         var news: [NewsItem]
-        var decisions: [Decision]
         var date: Date?
         var titles: [String: String]?
     }
@@ -73,32 +71,45 @@ final class AppStore {
             if !d.bool(forKey: "temaFuturo") { topics.insert(.futuro) }
             if !d.bool(forKey: "temiScienzaMente") { topics.formUnion([.scienza, .psicologia]) }
         } else {
-            topics = Set(Topic.allCases)
-        }
-        if let saved = d.array(forKey: "followed") as? [Int] {
-            followed = Set(saved)
-        } else {
-            followed = Catalog.defaultFollowed
+            topics = Set(Topic.choices)
         }
         d.set(true, forKey: "temaFuturo")
         d.set(true, forKey: "temiScienzaMente")
-        email = d.string(forKey: "email") ?? ""
+        // L'email serviva solo alla vecchia sezione Decisioni: non va conservata.
+        d.removeObject(forKey: "email")
+        d.removeObject(forKey: "followed")
+        city = Self.load(City.self, key: "citta")
+        #if DEBUG
+        // Solo per le anteprime automatiche.
+        if let name = d.string(forKey: "cittaProva") { city = Places.cities.first { $0.name == name } }
+        #endif
+        papers = Self.load([CustomPaper].self, key: "testate") ?? []
+        Catalog.custom = papers.map(\.source)
         if let data = try? Data(contentsOf: Self.cacheURL),
            let cache = try? JSONDecoder().decode(Cache.self, from: data) {
             news = cache.news.filter(NewsFilter.keeps)
-            decisions = cache.decisions
             lastUpdate = cache.date
             italianTitles = cache.titles ?? [:]
         }
     }
 
-    var hasEmail: Bool {
-        email.range(of: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", options: .regularExpression) != nil
+    private func store<T: Encodable>(_ value: T?, key: String) {
+        defaults.set(value.flatMap { try? JSONEncoder().encode($0) }, forKey: key)
     }
 
-    var orderedTopics: [Topic] { Topic.allCases.filter { topics.contains($0) } }
+    private static func load<T: Decodable>(_ type: T.Type, key: String) -> T? {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(type, from: $0) }
+    }
 
-    var followedDecisions: [Decision] { decisions.filter { followed.contains($0.cik) } }
+    /// Testate della provincia più quelle aggiunte a mano.
+    var localSources: [Source] { (city.map(Places.sources) ?? []) + papers.map(\.source) }
+
+    var localNews: [NewsItem] {
+        let ids = Set(localSources.map(\.id))
+        return news.filter { ids.contains($0.sourceID) }
+    }
+
+    var orderedTopics: [Topic] { Topic.choices.filter { topics.contains($0) } }
 
     func news(for topic: Topic?) -> [NewsItem] {
         news.filter { item in
@@ -134,16 +145,15 @@ final class AppStore {
         save()
     }
 
-    func refreshAll() async {
-        await refreshNews()
-        await refreshDecisions()
-    }
-
     func refreshNews() async {
-        guard !isLoading else { return }
+        guard !isLoading else { needsAnother = true; return }
         isLoading = true
-        defer { isLoading = false }
-        let wanted = Catalog.sources.filter { topics.contains($0.topic) }
+        defer {
+            isLoading = false
+            // La città può cambiare mentre si scarica: in quel caso si ricomincia.
+            if needsAnother { needsAnother = false; Task { await refreshNews() } }
+        }
+        let wanted = Catalog.sources.filter { topics.contains($0.topic) } + localSources
         var fresh: [String: [NewsItem]] = [:]
         var failed: [String] = []
         await withTaskGroup(of: (Source, [NewsItem]?).self) { group in
@@ -168,23 +178,8 @@ final class AppStore {
         save()
     }
 
-    func refreshDecisions() async {
-        guard hasEmail, !isLoadingDecisions else { return }
-        isLoadingDecisions = true
-        defer { isLoadingDecisions = false }
-        let service = EdgarService(email: email)
-        for company in Catalog.companies where followed.contains(company.cik) {
-            // Una richiesta alla volta, ben sotto il limite della SEC.
-            if let found = try? await service.decisions(for: company) {
-                decisions = (decisions.filter { $0.cik != company.cik } + found).sorted { $0.date > $1.date }
-            }
-            try? await Task.sleep(for: .milliseconds(150))
-        }
-        save()
-    }
-
     private func save() {
-        let cache = Cache(news: news, decisions: decisions, date: lastUpdate, titles: italianTitles)
+        let cache = Cache(news: news, date: lastUpdate, titles: italianTitles)
         guard let data = try? JSONEncoder().encode(cache) else { return }
         try? FileManager.default.createDirectory(at: URL.applicationSupportDirectory, withIntermediateDirectories: true)
         try? data.write(to: Self.cacheURL, options: .atomic)

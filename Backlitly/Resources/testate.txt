@@ -1,0 +1,111 @@
+AG|AgrigentoNotizie|https://www.agrigentonotizie.it/rss
+AN|AnconaToday|https://www.anconatoday.it/rss
+AR|ArezzoNotizie|https://www.arezzonotizie.it/rss
+AV|AvellinoToday|https://www.avellinotoday.it/rss
+BA|BariToday|https://www.baritoday.it/rss
+BO|BolognaToday|https://www.bolognatoday.it/rss
+BS|BresciaToday|https://www.bresciatoday.it/rss
+BR|BrindisiReport|https://www.brindisireport.it/rss
+CE|CasertaNews|https://www.casertanews.it/rss
+CT|CataniaToday|https://www.cataniatoday.it/rss
+FC|CesenaToday|https://www.cesenatoday.it/rss
+FC|ForlìToday|https://www.forlitoday.it/rss
+CH|ChietiToday|https://www.chietitoday.it/rss
+PE|IlPescara|https://www.ilpescara.it/rss
+FE|FerraraToday|https://www.ferraratoday.it/rss
+FI|FirenzeToday|https://www.firenzetoday.it/rss
+FG|FoggiaToday|https://www.foggiatoday.it/rss
+FR|FrosinoneToday|https://www.frosinonetoday.it/rss
+GE|GenovaToday|https://www.genovatoday.it/rss
+PC|IlPiacenza|https://www.ilpiacenza.it/rss
+LT|LatinaToday|https://www.latinatoday.it/rss
+LC|LeccoToday|https://www.leccotoday.it/rss
+LE|LeccePrima|https://www.lecceprima.it/rss
+LI|LivornoToday|https://www.livornotoday.it/rss
+ME|MessinaToday|https://www.messinatoday.it/rss
+MI|MilanoToday|https://www.milanotoday.it/rss
+MO|ModenaToday|https://www.modenatoday.it/rss
+MB|MonzaToday|https://www.monzatoday.it/rss
+NA|NapoliToday|https://www.napolitoday.it/rss
+NO|NovaraToday|https://www.novaratoday.it/rss
+PD|PadovaOggi|https://www.padovaoggi.it/rss
+PA|PalermoToday|https://www.palermotoday.it/rss
+PR|ParmaToday|https://www.parmatoday.it/rss
+PG|PerugiaToday|https://www.perugiatoday.it/rss
+PI|PisaToday|https://www.pisatoday.it/rss
+PN|PordenoneToday|https://www.pordenonetoday.it/rss
+CO|QuiComo|https://www.quicomo.it/rss
+RA|RavennaToday|https://www.ravennatoday.it/rss
+RN|RiminiToday|https://www.riminitoday.it/rss
+RM|RomaToday|https://www.romatoday.it/rss
+SA|SalernoToday|https://www.salernotoday.it/rss
+SO|SondrioToday|https://www.sondriotoday.it/rss
+TR|TerniToday|https://www.ternitoday.it/rss
+TO|TorinoToday|https://www.torinotoday.it/rss
+TN|TrentoToday|https://www.trentotoday.it/rss
+TV|TrevisoToday|https://www.trevisotoday.it/rss
+UD|UdineToday|https://www.udinetoday.it/rss
+VE|VeneziaToday|https://www.veneziatoday.it/rss
+VR|VeronaSera|https://www.veronasera.it/rss
+VT|ViterboToday|https://www.viterbotoday.it/rss
+TR|umbriaOn|https://www.umbriaon.it/feed/
+TR,PG|Umbria24|https://www.umbria24.it/feed/
+PG|TuttOggi|https://tuttoggi.info/feed/
+BG|BergamoNews|https://www.bergamonews.it/feed/
+SS|Sassari Oggi|https://www.sassarioggi.it/feed/
+OR|LinkOristano|https://www.linkoristano.it/feed/
+PZ|Basilicata24|https://www.basilicata24.it/feed/
+MT|SassiLive|https://www.sassilive.it/feed/
+IS|IserniaNews|https://www.isernianews.it/feed/
+CZ|CatanzaroInforma|https://www.catanzaroinforma.it/feed/
+KR|CrotoneNews|https://www.crotonenews.com/feed/
+AO|AostaSera|https://aostasera.it/feed/
+CN|Cuneo24|https://www.cuneo24.it/feed/
+AL|Radio Gold|https://radiogold.it/feed/
+AT|ATNews|https://www.atnews.it/feed/
+VA|VareseNews|https://www.varesenews.it/feed/
+CR|CremonaOggi|https://www.cremonaoggi.it/feed/
+MN|MantovaUno|https://mantovauno.it/feed/
+SV|IVG|https://www.ivg.it/feed/
+SP|Città della Spezia|https://www.cittadellaspezia.com/feed/
+IM|Riviera24|https://www.riviera24.it/feed/
+RE|Reggionline|https://www.reggionline.com/feed/
+LU|Lucca in Diretta|https://www.luccaindiretta.it/feed/
+SI|SienaNews|https://www.sienanews.it/feed/
+GR|IlGiunco|https://www.ilgiunco.net/feed/
+PO|Notizie di Prato|https://www.notiziediprato.it/feed/
+PT|Report Pistoia|https://www.reportpistoia.com/feed/
+MS|Voce Apuana|https://www.voceapuana.com/feed/
+BL|BellunoPress|https://www.bellunopress.it/feed/
+MC|Cronache Maceratesi|https://www.cronachemaceratesi.it/feed/
+AP|PicenoOggi|https://www.picenooggi.it/feed/
+FM|Cronache Fermane|https://www.cronachefermane.it/feed/
+TE|Ekuonews|https://ekuonews.it/feed/
+AQ|NewsTown|https://www.news-town.it/feed/
+RI|Rieti in Vetrina|https://www.rietinvetrina.it/feed/
+BN|NTR24|https://www.ntr24.tv/feed/
+SR|SiracusaNews|https://www.siracusanews.it/feed/
+RG|Ragusa Oggi|https://www.ragusaoggi.it/feed/
+CL|Il Fatto Nisseno|https://www.ilfattonisseno.it/feed/
+NU|Cronache Nuoresi|https://www.cronachenuoresi.it/feed/
+EN|EnnaOra|https://www.ennaora.it/feed/
+CA,SU|Casteddu Online|https://www.castedduonline.it/feed/
+CB|CBlive|https://www.cblive.it/feed/
+CB,IS|Molise Network|https://www.molisenetwork.net/feed/
+RC|CityNow|https://www.citynow.it/feed/
+VV|Zoom24|https://www.zoom24.it/feed/
+TP|Trapanisi|https://www.trapanisi.it/feed/
+TP|Itaca Notizie|https://www.itacanotizie.it/feed/
+TA|Tarantini Time|https://www.tarantinitime.it/feed/
+BT|VideoAndria|https://www.videoandria.com/feed/
+PU|Fano Informa|https://www.fanoinforma.it/feed/
+PU|Occhio alla Notizia|https://www.occhioallanotizia.it/feed/
+RO|Rovigo News|https://www.rovigo.news/feed/
+PV|Il Ticino|https://www.ilticino.it/feed/
+BI|La Provincia di Biella|https://www.laprovinciadibiella.it/feed/
+VC|VercelliOggi|https://www.vercellioggi.it/feed/
+VC|Notizia Oggi|https://www.notiziaoggi.it/feed/
+VB|VerbanoNews|https://www.verbanonews.it/feed/
+GO,TS|iMagazine|https://www.imagazine.it/feed/
+CS,CZ|Calabria7|https://www.calabria7.news/feed/
+BZ|Salto|https://www.salto.bz/it/rss.xml

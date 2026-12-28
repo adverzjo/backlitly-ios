@@ -25,12 +25,15 @@ struct SettingsView: View {
                 } footer: {
                     if denied { Text("Attiva le notifiche per Backlitly nelle Impostazioni dell'iPhone.") }
                 }
-                EmailSection()
+                if !store.localSources.isEmpty {
+                    Section("Fonti locali") {
+                        ForEach(store.localSources) { LabeledContent($0.name, value: $0.kind.label) }
+                    }
+                }
                 Section("Fonti") {
                     ForEach(Catalog.sources) { source in
                         LabeledContent(source.name, value: source.kind.label)
                     }
-                    LabeledContent("SEC EDGAR", value: "Fonte ufficiale")
                 }
                 if let date = store.lastUpdate {
                     Section { LabeledContent("Ultimo aggiornamento", value: date.formatted(date: .abbreviated, time: .shortened)) }
