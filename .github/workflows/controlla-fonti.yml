@@ -1,16 +1,34 @@
 name: Controlla fonti
-# Mostra stato, ultime date e numero di articoli di ogni feed del catalogo.
-on: workflow_dispatch
+# Mostra stato, numero di articoli, ultime date e primi titoli dei feed.
+on:
+  workflow_dispatch:
+    inputs:
+      indirizzi:
+        description: Indirizzi da provare, separati da spazi (vuoto = tutto il catalogo)
+        default: ''
 permissions:
   contents: read
 jobs:
   fonti:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          grep -oE 'feed: "[^"]+"' Backlitly/Models/Catalog.swift | cut -d'"' -f2 | while read -r u; do
-            c=$(curl -sL -m 25 -A "Backlitly/0.6 (app iOS)" -o f.xml -w '%{http_code}' "$u" || true)
-            echo "FEED $c $(grep -cE '<(item|entry)[ >]' f.xml) $u :: $(grep -oE '<(pubDate|published)>[^<]+' f.xml | head -3 | cut -d'>' -f2 | tr '\n' ';')"
-          done
+      - env:
+          INDIRIZZI: ${{ inputs.indirizzi }}
+        run: |
+          python3 - <<'PY'
+          import os,re,html,urllib.request,concurrent.futures as cf
+          u=os.environ['INDIRIZZI'].split() or re.findall(r'feed: "([^"]+)"',open('Backlitly/Models/Catalog.swift').read())
+          def f(x):
+              try:
+                  r=urllib.request.urlopen(urllib.request.Request(x,headers={'User-Agent':'Backlitly/0.7 (app iOS)'}),timeout=25)
+                  t=r.read(3000000).decode('utf8','replace')
+                  it=re.findall(r'<(?:item|entry)[ >].*?</(?:item|entry)>',t,re.S)
+                  T=[re.sub(r'<!\[CDATA\[|\]\]>','',(re.search(r'<title[^>]*>(.*?)</title>',i,re.S) or [0,''])[1]).strip()[:75] for i in it[:4]]
+                  D=[(re.search(r'<(?:pubDate|published|dc:date|updated)[^>]*>(.*?)<',i) or [0,'?'])[1][:25] for i in it[:2]]
+                  return f'FEED {r.status} {len(it)} {x} :: {D} :: '+' | '.join(html.unescape(a) for a in T).replace('\n',' ')
+              except Exception as e: return f'FEED ERR {x} {str(e)[:60]}'
+          with cf.ThreadPoolExecutor(8) as p:
+              for l in p.map(f,u): print(l)
+          PY
