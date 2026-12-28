@@ -14,8 +14,14 @@ struct LawTrendsCard: View {
         var total: Int { shares.reduce(0) { $0 + $1.percent } }
     }
 
+    /// Le testate di analisi parlano anche d'altro: nel confronto contano solo le fonti di norme.
+    private var groups: [(Area, [NewsItem])] {
+        let acts = news.filter { !["geopolitechs", "diplomat"].contains($0.sourceID) }
+        return Area.of(.politica).map { area in (area, acts.filter { $0.mainArea == area }) }
+    }
+
     private var rows: [Row] {
-        let groups = Area.of(.politica).map { area in (area, news.filter { $0.mainArea == area }) }
+        let groups = groups
         let all = LawTheme.allCases.map { theme in
             Row(theme: theme, shares: groups.map { area, items in
                 (area, items.isEmpty ? 0 : Int((Double(items.filter(theme.matches).count) / Double(items.count) * 100).rounded()))
@@ -30,7 +36,7 @@ struct LawTrendsCard: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Di cosa si occupano").font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
-                    Text("Quota dei titoli raccolti negli ultimi tre mesi. Tocca un argomento per filtrarlo.")
+                    Text("Quota dei titoli raccolti negli ultimi tre mesi: \(groups.map { "\($0.0.title) \($0.1.count)" }.joined(separator: ", ")). Tocca un argomento per filtrarlo.")
                         .font(.footnote).foregroundStyle(Theme.muted)
                 }
                 ForEach(shown) { row in

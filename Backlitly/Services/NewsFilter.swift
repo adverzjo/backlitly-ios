@@ -15,6 +15,7 @@ enum NewsFilter {
         "\\b(executive director|business hours|end-of-year message|expressions of interest|submissions start)\\b",
         "\\b(our favorite|favorite books|books of 20\\d\\d|libri scelti|top (six|five|\\d+) insights)\\b",
         "\\b(management board|meeting highlights|podcast episodes|must-read books|recensione)\\b",
+        "^((joint )?statements? |npc calendar|a decade of npc)|declaration$",
         "^(factsheet|read-out|hugging face memo)|newsletter|weekly roundup|aws heroes|most popular stories",
         "\\b(named (head|dean|director)|step(s|ping)? down as|members elected|statement by the (high representative|leaders))\\b",
         "\\b(we're hiring|cashback|saveback|euro al mese|bonus da \\d+ euro|codice sconto)\\b",
